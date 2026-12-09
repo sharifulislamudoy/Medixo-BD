@@ -6,9 +6,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 
-type City = { id: string; name: string; code: string };
-type Zone = { id: string; name: string; code: string };
-type Area = { id: string; name: string; code: string; trCode: string };
+type DeliveryCode = {id:string; code:string};
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -20,90 +18,27 @@ export default function RegisterPage() {
     address: "",
     shopName: "",
     role: "SHOP_OWNER",
-    cityId: "",
-    zoneId: "",
-    areaId: "",
+    deliveryCodeId: "",
   });
 
-  // Data states
-  const [cities, setCities] = useState<City[]>([]);
-  const [zones, setZones] = useState<Zone[]>([]);
-  const [areas, setAreas] = useState<Area[]>([]);
-  const [loadingCities, setLoadingCities] = useState(false);
-  const [loadingZones, setLoadingZones] = useState(false);
-  const [loadingAreas, setLoadingAreas] = useState(false);
-
-  const [isLoading, setIsLoading] = useState(false);
-
-  // Fetch cities on mount
-  useEffect(() => {
-    const fetchCities = async () => {
-      setLoadingCities(true);
-      try {
-        const res = await fetch("/api/public/cities");
-        const data = await res.json();
-        setCities(data);
-      } catch {
-        toast.error("Failed to load cities");
-      } finally {
-        setLoadingCities(false);
-      }
-    };
-    fetchCities();
-  }, []);
-
-  // Fetch zones when city changes
-  useEffect(() => {
-    if (!form.cityId) {
-      setZones([]);
-      setForm((prev) => ({ ...prev, zoneId: "", areaId: "" }));
-      return;
-    }
-    const fetchZones = async () => {
-      setLoadingZones(true);
-      setZones([]);
-      setForm((prev) => ({ ...prev, zoneId: "", areaId: "" }));
-      try {
-        const res = await fetch(`/api/public/zones?cityId=${form.cityId}`);
-        const data = await res.json();
-        setZones(data);
-      } catch {
-        toast.error("Failed to load zones");
-      } finally {
-        setLoadingZones(false);
-      }
-    };
-    fetchZones();
-  }, [form.cityId]);
-
-  // Fetch areas when zone changes
-  useEffect(() => {
-    if (!form.zoneId) {
-      setAreas([]);
-      setForm((prev) => ({ ...prev, areaId: "" }));
-      return;
-    }
-    const fetchAreas = async () => {
-      setLoadingAreas(true);
-      setAreas([]);
-      setForm((prev) => ({ ...prev, areaId: "" }));
-      try {
-        const res = await fetch(`/api/public/areas?zoneId=${form.zoneId}`);
-        const data = await res.json();
-        setAreas(data);
-      } catch {
-        toast.error("Failed to load areas");
-      } finally {
-        setLoadingAreas(false);
-      }
-    };
-    fetchAreas();
-  }, [form.zoneId]);
+  const [codes,setCodes]=useState<DeliveryCode[]>([]);
+  const [codeState,setCodeState]=useState<"loading"|"ready"|"error">("loading");
+  const [attempt,setAttempt]=useState(0);
+  const [isLoading,setIsLoading]=useState(false);
+  useEffect(()=>{
+    const abort=new AbortController();
+    setCodeState("loading");
+    fetch("/api/public/delivery-codes",{signal:abort.signal,cache:"no-store"}).then(async response=>{
+      if(!response.ok) throw new Error();
+      setCodes(await response.json());setCodeState("ready");
+    }).catch(()=>{if(!abort.signal.aborted)setCodeState("error")});
+    return ()=>abort.abort();
+  },[attempt]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!form.areaId) {
-      toast.error("Please select an area");
+    if (!form.deliveryCodeId) {
+      toast.error("Please select a delivery code");
       return;
     }
 
@@ -277,76 +212,16 @@ export default function RegisterPage() {
                 />
               </div>
 
-              {/* City Dropdown */}
-              <div className="space-y-2">
-                <label htmlFor="cityId" className="block text-sm font-medium text-gray-700">
-                  City
-                </label>
-                <select
-                  id="cityId"
-                  name="cityId"
-                  value={form.cityId}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F9D8F]/50 focus:border-[#0F9D8F] transition-all duration-200 text-black"
-                  required
-                  disabled={loadingCities}
-                >
-                  <option value="">Select a city</option>
-                  {cities.map((city) => (
-                    <option key={city.id} value={city.id}>
-                      {city.name} ({city.code})
-                    </option>
-                  ))}
-                </select>
-                {loadingCities && <p className="text-xs text-gray-500">Loading cities...</p>}
-              </div>
-
-              {/* Zone Dropdown */}
-              <div className="space-y-2">
-                <label htmlFor="zoneId" className="block text-sm font-medium text-gray-700">
-                  Zone
-                </label>
-                <select
-                  id="zoneId"
-                  name="zoneId"
-                  value={form.zoneId}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F9D8F]/50 focus:border-[#0F9D8F] transition-all duration-200 text-black"
-                  required
-                  disabled={!form.cityId || loadingZones}
-                >
-                  <option value="">Select a zone</option>
-                  {zones.map((zone) => (
-                    <option key={zone.id} value={zone.id}>
-                      {zone.name} ({zone.code})
-                    </option>
-                  ))}
-                </select>
-                {loadingZones && <p className="text-xs text-gray-500">Loading zones...</p>}
-              </div>
-
-              {/* Area Dropdown */}
               <div className="space-y-2 md:col-span-2">
-                <label htmlFor="areaId" className="block text-sm font-medium text-gray-700">
-                  Area
-                </label>
-                <select
-                  id="areaId"
-                  name="areaId"
-                  value={form.areaId}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F9D8F]/50 focus:border-[#0F9D8F] transition-all duration-200 text-black"
-                  required
-                  disabled={!form.zoneId || loadingAreas}
-                >
-                  <option value="">Select an area</option>
-                  {areas.map((area) => (
-                    <option key={area.id} value={area.id}>
-                      {area.name} ({area.code}) - {area.trCode}
-                    </option>
-                  ))}
+                <label htmlFor="deliveryCodeId">Delivery code</label>
+                <select id="deliveryCodeId" name="deliveryCodeId" value={form.deliveryCodeId} onChange={handleChange}
+                  disabled={codeState!=="ready" || codes.length===0} required className="w-full rounded-lg border p-3 text-black">
+                  <option value="">Select delivery code</option>
+                  {codes.map(c=><option key={c.id} value={c.id}>{c.code}</option>)}
                 </select>
-                {loadingAreas && <p className="text-xs text-gray-500">Loading areas...</p>}
+                {codeState==="loading" && <p>Loading delivery codes…</p>}
+                {codeState==="error" && <button type="button" onClick={()=>setAttempt(n=>n+1)}>Could not load codes. Retry</button>}
+                {codeState==="ready" && !codes.length && <p>Ask the admin to create a delivery code first.</p>}
               </div>
             </div>
 
@@ -355,7 +230,7 @@ export default function RegisterPage() {
 
             <motion.button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || !form.deliveryCodeId}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               className={`relative w-full bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white py-3 rounded-lg font-medium overflow-hidden group ${

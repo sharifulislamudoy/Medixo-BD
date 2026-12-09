@@ -26,7 +26,6 @@ export default function CheckoutPage() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [orderDetails, setOrderDetails] = useState<{
     invoiceNo: string;
-    trCode: string | null;
     deliveryCode: string | null;
   } | null>(null);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
@@ -100,7 +99,6 @@ export default function CheckoutPage() {
       clearCart();
       setOrderDetails({
         invoiceNo: data.invoiceNo,
-        trCode: data.trCode,
         deliveryCode: data.deliveryCode,
       });
       setShowSuccessModal(true);
@@ -294,7 +292,6 @@ export default function CheckoutPage() {
               <h2 className="text-2xl font-bold text-center text-gray-800 mb-4">Order Placed Successfully!</h2>
               <div className="space-y-3 text-gray-700">
                 <p><span className="font-semibold">Invoice No:</span> {orderDetails.invoiceNo}</p>
-                <p><span className="font-semibold">TR Code:</span> {orderDetails.trCode || '—'}</p>
                 <p><span className="font-semibold">Delivery Code:</span> {orderDetails.deliveryCode || '—'}</p>
               </div>
               <div className="mt-6 flex justify-center">
