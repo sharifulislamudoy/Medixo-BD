@@ -1,89 +1,67 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { Autoplay, Pagination } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Pagination, Autoplay } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/pagination";
-import Link from "next/link";
-import Image from "next/image";
 
-interface Ad {
+type Ad = {
   id: string;
   title: string;
   slug: string;
   imageUrl: string;
   category: string;
   hyperlink?: string;
-}
+};
 
 export default function HeroSection() {
-  const [ads, setAds] = useState<Ad[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [ads, setAds] = useState<Ad[] | null>(null);
 
   useEffect(() => {
-    fetch("/api/advertisement/visible")
-      .then((res) => res.json())
-      .then((data) => {
-        setAds(data);
-        setLoading(false);
+    const controller = new AbortController();
+    fetch("/api/advertisement/visible", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Advertisements unavailable");
+        const data = await response.json();
+        setAds(Array.isArray(data) ? data : []);
       })
-      .catch(() => {
-        // Even if the fetch fails, stop the loading skeleton
-        setLoading(false);
-      });
+      .catch(() => { if (!controller.signal.aborted) setAds([]); });
+    return () => controller.abort();
   }, []);
 
-  // Show a skeleton placeholder while data is loading
-  if (loading) {
-    return (
-      <div className="w-full">
-        <div className="w-full h-[200px] md:h-[300px] lg:h-[450px] 2xl:h-[700px] bg-gray-200 animate-pulse rounded" />
-      </div>
-    );
-  }
-
-  // If no ads are available after loading, render nothing
+  if (ads === null) return <div aria-hidden className="aspect-[3/1] w-full animate-pulse bg-slate-100" />;
   if (ads.length === 0) return null;
 
+  const multiple = ads.length > 1;
   return (
-    <div className="w-full">
+    <section aria-label="Medixo banners" className="w-full min-w-0">
       <Swiper
         modules={[Pagination, Autoplay]}
-        pagination={{ clickable: true }}
-        autoplay={{ delay: 5000 }}
-        loop
-        className="h-full"
+        pagination={multiple && { clickable: true }}
+        autoplay={multiple && { delay: 5000 }}
+        loop={multiple}
+        className="w-full [&_.swiper-pagination]:static! [&_.swiper-pagination]:py-1"
       >
-        {ads.map((ad) => {
-          const detailLink =
-            ad.category === "ANNOUNCEMENT"
-              ? `/advertisement/${ad.slug}`
-              : ad.hyperlink || "#";
-
+        {ads.map((ad, index) => {
+          const href = ad.category === "ANNOUNCEMENT"
+            ? `/advertisement/${ad.slug}`
+            : ad.hyperlink;
+          const artwork = (
+            <div className="relative aspect-[3/1] w-full bg-slate-50">
+              <Image src={ad.imageUrl} alt={ad.title} fill sizes="100vw"
+                priority={index === 0} className="object-contain object-center" />
+            </div>
+          );
           return (
             <SwiperSlide key={ad.id}>
-              <div className="relative w-full h-[200px] md:h-[300px] lg:h-[450px] 2xl:h-[700px]">
-                <Image
-                  src={ad.imageUrl}
-                  alt={ad.title}
-                  fill
-                  className="object-cover object-center"
-                  priority
-                />
-                <div className="absolute inset-0 bg-black/5 flex flex-col justify-end p-4 md:p-8">
-                  <Link
-                    href={detailLink}
-                    className="mt-4 self-end text-xs md:text-sm lg:text-lg bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white px-4 py-2 md:px-5 md:py-3 lg:px-8 rounded hover:shadow-lg transition-all duration-300"
-                  >
-                    View Details
-                  </Link>
-                </div>
-              </div>
+              {href ? <Link href={href} aria-label={ad.title} className="block">{artwork}</Link> : artwork}
             </SwiperSlide>
           );
         })}
       </Swiper>
-    </div>
+    </section>
   );
 }
