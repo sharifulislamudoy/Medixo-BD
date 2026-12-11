@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
+import PasswordRules, { isStrongPassword } from "@/components/PasswordRules";
 
 type DeliveryCode = {id:string; code:string};
 
@@ -39,6 +40,10 @@ export default function RegisterPage() {
     e.preventDefault();
     if (!form.deliveryCodeId) {
       toast.error("Please select a delivery code");
+      return;
+    }
+    if (!isStrongPassword(form.password)) {
+      toast.error("Password does not meet all the requirements");
       return;
     }
 
@@ -176,6 +181,7 @@ export default function RegisterPage() {
                   className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F9D8F]/50 focus:border-[#0F9D8F] transition-all duration-200 text-black"
                   required
                 />
+                <PasswordRules password={form.password} />
               </div>
 
               {/* Shop Name */}
@@ -230,7 +236,7 @@ export default function RegisterPage() {
 
             <motion.button
               type="submit"
-              disabled={isLoading || !form.deliveryCodeId}
+              disabled={isLoading || !isStrongPassword(form.password) || !form.deliveryCodeId}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               className={`relative w-full bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white py-3 rounded-lg font-medium overflow-hidden group ${
