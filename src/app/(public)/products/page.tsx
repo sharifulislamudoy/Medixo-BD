@@ -19,7 +19,6 @@ interface Product {
   generic: { name: string } | null;
   brand: { name: string } | null;
   image: string;
-  description: string;
   sellPrice: number;
   stock: number;
   availability: boolean;
@@ -27,11 +26,14 @@ interface Product {
 
 type ViewMode = "card" | "table";
 
+const PAGE_SIZE = 48;
+
 export default function ProductsPage() {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [filtered, setFiltered] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [viewMode, setViewMode] = useState<ViewMode>("card");
   const [isLoading, setIsLoading] = useState(true);
   const { addItem } = useCart();
@@ -74,7 +76,11 @@ export default function ProductsPage() {
           p.brand?.name.toLowerCase().includes(lower)
       )
     );
+    setVisibleCount(PAGE_SIZE);
   }, [search, products]);
+
+  // Thousands of products: render them in batches
+  const visible = filtered.slice(0, visibleCount);
 
   const handleAddClick = (product: Product, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -113,7 +119,7 @@ export default function ProductsPage() {
     visible: (i: number) => ({
       opacity: 1,
       y: 0,
-      transition: { delay: i * 0.03, duration: 0.3 },
+      transition: { delay: (i % PAGE_SIZE) * 0.03, duration: 0.3 },
     }),
   };
 
@@ -204,7 +210,7 @@ export default function ProductsPage() {
               Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i} />)
             ) : (
               <AnimatePresence>
-                {filtered.map((product, i) => {
+                {visible.map((product, i) => {
                   const discount = calculateDiscount(product.mrp, product.sellPrice);
                   const isAdding = addingProductId === product.id;
 
@@ -356,7 +362,7 @@ export default function ProductsPage() {
                     Array.from({ length: 5 }).map((_, i) => <SkeletonTableRow key={i} />)
                   ) : (
                     <AnimatePresence>
-                      {filtered.map((product, i) => {
+                      {visible.map((product, i) => {
                         const discount = calculateDiscount(product.mrp, product.sellPrice);
                         const isAdding = addingProductId === product.id;
 
@@ -509,7 +515,7 @@ export default function ProductsPage() {
                     Array.from({ length: 5 }).map((_, i) => <SkeletonTableMobileRow key={i} />)
                   ) : (
                     <AnimatePresence>
-                      {filtered.map((product, i) => {
+                      {visible.map((product, i) => {
                         const discount = calculateDiscount(product.mrp, product.sellPrice);
                         const isAdding = addingProductId === product.id;
 
@@ -639,6 +645,18 @@ export default function ProductsPage() {
               )}
             </div>
           </>
+        )}
+
+        {!isLoading && filtered.length > visibleCount && (
+          <div className="mt-8 flex flex-col items-center gap-2">
+            <button
+              onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+              className="rounded-lg bg-[#0F9D8F] px-6 py-2.5 font-medium text-white hover:bg-[#0c8478]"
+            >
+              Load more products
+            </button>
+            <span className="text-sm text-gray-500">Showing {visible.length} of {filtered.length}</span>
+          </div>
         )}
       </motion.div>
 

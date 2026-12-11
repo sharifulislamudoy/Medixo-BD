@@ -14,7 +14,6 @@ interface ProductWithRelations {
   image: string;
   mrp: number;
   sellPrice: number;
-  description: string;
   availability: boolean;
   generic: { name: string } | null;
   brand: { name: string } | null;
@@ -28,7 +27,6 @@ interface Props {
 export default function ProductDetailsClient({ product }: Props) {
   const { addItem } = useCart();
   const [isMobile, setIsMobile] = useState(false);
-  const [showFullDescription, setShowFullDescription] = useState(false);
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
@@ -40,14 +38,6 @@ export default function ProductDetailsClient({ product }: Props) {
   const discount = product.mrp > product.sellPrice
     ? Math.round(((product.mrp - product.sellPrice) / product.mrp) * 100)
     : 0;
-
-  // Get first 4 words of description
-  const getShortDescription = (text: string) => {
-    const words = text.split(/\s+/);
-    return words.slice(0, 4).join(" ") + (words.length > 4 ? "..." : "");
-  };
-
-  const toggleDescription = () => setShowFullDescription(!showFullDescription);
 
   return (
     <>
@@ -83,26 +73,12 @@ export default function ProductDetailsClient({ product }: Props) {
               )}
             </div>
             <div className="space-y-3 mb-6">
-              <p><span className="font-medium text-black">Category:</span> <span className="font-medium text-gray-500">{product.category.replace('_', ' ')}</span></p>
+              <p><span className="font-medium text-black">Category:</span> <span className="font-medium text-gray-500">{product.category.replace(/_/g, ' ')}</span></p>
               <p><span className="font-medium text-black">Availability:</span>
                 <span className={`ml-2 ${product.availability ? 'text-green-600' : 'text-red-500'}`}>
                   {product.availability ? 'In Stock' : 'Out of Stock'}
                 </span>
               </p>
-            </div>
-            <div className="mb-6">
-              <h3 className="font-medium text-black mb-2">Description</h3>
-              <p className="text-gray-500 whitespace-pre-line">
-                {showFullDescription ? product.description : getShortDescription(product.description)}
-              </p>
-              {product.description.split(/\s+/).length > 4 && (
-                <button
-                  onClick={toggleDescription}
-                  className="mt-2 text-[#0F9D8F] hover:underline font-medium"
-                >
-                  {showFullDescription ? "Read Less" : "Read More"}
-                </button>
-              )}
             </div>
             <div className={isMobile ? "hidden" : "block"}>
               <AddToCartButton product={product} />

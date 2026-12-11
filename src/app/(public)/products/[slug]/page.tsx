@@ -24,9 +24,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const title = `${product.name} | Buy Online at Best Price | Medixo`;
-  const description = product.description.slice(0, 160);
   const brandName = product.brand?.name || "";
   const genericName = product.generic?.name || "";
+  const description = [
+    `Buy ${product.name}`,
+    genericName && `(${genericName})`,
+    brandName && `by ${brandName}`,
+    "at wholesale price on Medixo BD.",
+  ].filter(Boolean).join(" ").slice(0, 160);
 
   return {
     title,
