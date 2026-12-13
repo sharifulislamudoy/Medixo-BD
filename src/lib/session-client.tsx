@@ -1,6 +1,6 @@
 "use client";
 import {createContext,useContext,useEffect,useState} from "react";
-type Session = {user:{id:string; name:string; email:string; role:string}};
+type Session = {user:{id:string; name:string; email:string; role:string; phone?:string; shopName?:string|null}};
 type State = {data:Session|null; status:"loading"|"authenticated"|"unauthenticated"};
 const Context=createContext<State>({data:null,status:"loading"});
 
