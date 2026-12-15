@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { isExternalImage } from "@/lib/image-src";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface ModalData {
@@ -89,7 +90,7 @@ export default function PromotionModalViewer() {
 
               <div className="relative w-full h-48 mb-4 rounded-lg overflow-hidden">
                 <Image
-                  src={modal.imageUrl}
+                  src={modal.imageUrl} unoptimized={isExternalImage(modal.imageUrl)}
                   alt={modal.title}
                   fill
                   className="object-cover"

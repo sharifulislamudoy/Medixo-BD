@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { reportBrokenImage } from "@/lib/report-broken-image";
 import Image from "next/image";
+import { isExternalImage } from "@/lib/image-src";
 import { useCart } from "@/contexts/CartContext";
 import AddToCartButton from "@/components/products/AddToCartButton";
 import FavouriteButton from "@/components/products/FavouriteButton";
+import CheaperElsewhere from "@/components/products/CheaperElsewhere";
+import { releaseQuantityKeyboard } from "@/lib/quantity-keyboard";
 
 interface ProductWithRelations {
   id: string;
@@ -27,10 +31,20 @@ interface Props {
 export default function ProductDetailsClient({ product }: Props) {
   const { addItem } = useCart();
   const [isMobile, setIsMobile] = useState(false);
+  const [focusQuantity, setFocusQuantity] = useState(false);
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
     checkMobile();
+    // came here from an "Add to Cart" button -> put the cursor in the quantity box
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("add") === "1") {
+      setFocusQuantity(true);
+      url.searchParams.delete("add");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    } else {
+      releaseQuantityKeyboard();
+    }
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
@@ -45,10 +59,11 @@ export default function ProductDetailsClient({ product }: Props) {
         <div className="md:flex">
           <div className="md:w-1/2 relative h-80 md:h-auto">
             <Image
-              src={product.image}
+              src={product.image} unoptimized={isExternalImage(product.image)}
               alt={product.name}
               fill
               className="object-contain p-4"
+              onError={() => reportBrokenImage(product.id)}
               priority
             />
             {discount > 0 && (
@@ -81,7 +96,11 @@ export default function ProductDetailsClient({ product }: Props) {
               </p>
             </div>
             <div className={isMobile ? "hidden" : "block"}>
-              <AddToCartButton product={product} />
+              <AddToCartButton product={product} autoFocusQuantity={focusQuantity && !isMobile} />
+            </div>
+            {/* extra space on phones so the add-to-cart bar and bottom menu do not cover it */}
+            <div className="mt-4 mb-36 md:mb-0">
+              <CheaperElsewhere productId={product.id} mrp={product.mrp} />
             </div>
           </div>
         </div>
@@ -89,7 +108,7 @@ export default function ProductDetailsClient({ product }: Props) {
 
       {isMobile && (
         <div className="fixed bottom-16 left-0 right-0 bg-white border-t border-gray-200 p-4 shadow-lg z-40 md:hidden">
-          <AddToCartButton product={product} sticky />
+          <AddToCartButton product={product} sticky autoFocusQuantity={focusQuantity} />
         </div>
       )}
     </>

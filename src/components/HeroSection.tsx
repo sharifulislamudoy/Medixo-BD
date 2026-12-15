@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { isExternalImage } from "@/lib/image-src";
 import Link from "next/link";
 import { Autoplay, Pagination } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -51,7 +52,7 @@ export default function HeroSection() {
             : ad.hyperlink;
           const artwork = (
             <div className="relative aspect-[3/1] w-full bg-slate-50">
-              <Image src={ad.imageUrl} alt={ad.title} fill sizes="100vw"
+              <Image src={ad.imageUrl} unoptimized={isExternalImage(ad.imageUrl)} alt={ad.title} fill sizes="100vw"
                 priority={index === 0} className="object-contain object-center" />
             </div>
           );

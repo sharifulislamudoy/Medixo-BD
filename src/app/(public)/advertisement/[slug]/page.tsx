@@ -1,6 +1,7 @@
 import { view } from "@/lib/server";
 import { notFound } from "next/navigation";
 import Image from "next/image";
+import { isExternalImage } from "@/lib/image-src";
 
 export default async function AnnouncementDetailPage({
   params,
@@ -21,7 +22,7 @@ export default async function AnnouncementDetailPage({
       {ad.detailImage && (
         <div className="relative w-full h-64 md:h-96 rounded-xl overflow-hidden mb-6">
           <Image
-            src={ad.detailImage}
+            src={ad.detailImage} unoptimized={isExternalImage(ad.detailImage)}
             alt={ad.title}
             fill
             className="object-cover"

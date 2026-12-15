@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/contexts/CartContext';
 import Image from 'next/image';
+import { isExternalImage } from "@/lib/image-src";
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSession } from '@/lib/session-client';
@@ -168,7 +169,7 @@ export default function CheckoutPage() {
               {items.map((item) => (
                 <div key={item.id} className="flex items-center gap-4">
                   <div className="relative w-16 h-16 flex-shrink-0">
-                    <Image src={item.image} alt={item.name} fill className="object-contain rounded" />
+                    <Image src={item.image} unoptimized={isExternalImage(item.image)} alt={item.name} fill className="object-contain rounded" />
                   </div>
                   <div className="flex-1">
                     <p className="font-medium text-gray-800">{item.name}</p>

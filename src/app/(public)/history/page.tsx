@@ -4,6 +4,7 @@ import { useSession } from '@/lib/session-client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { isExternalImage } from "@/lib/image-src";
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 
@@ -21,7 +22,9 @@ interface OrderItem {
   quantity: number;
   price: number;
   returnedQuantity: number;
-  missingQuantity: number; // added field
+  missingQuantity: number;
+  shortQuantity?: number;
+  faultReturnQuantity?: number;
   product: {
     name: string;
     image: string;
@@ -41,6 +44,8 @@ interface OrderDetails {
   paymentStatus: string;
   status: string;
   totalAmount: number;
+  originalTotal?: number | null;
+  discountAmount?: number;
   items: OrderItem[];
 }
 
@@ -241,7 +246,7 @@ export default function HistoryPage() {
               <p className="text-sm text-gray-600">
                 Date: {new Date(order.orderDate).toLocaleDateString()}
               </p>
-              <p className="text-lg font-bold text-[#0F9D8F]">৳{order.totalAmount}</p>
+              <p className="text-lg font-bold text-[#0F9D8F]">৳{order.totalAmount.toFixed(2)}</p>
               <p
                 className={`text-sm mt-2 ${
                   order.status === 'PENDING'
@@ -316,7 +321,7 @@ export default function HistoryPage() {
                       <div key={item.id} className="flex items-center gap-3">
                         <div className="relative w-12 h-12 flex-shrink-0">
                           <Image
-                            src={item.product.image}
+                            src={item.product.image} unoptimized={isExternalImage(item.product.image)}
                             alt={item.product.name}
                             fill
                             className="object-contain rounded"
@@ -326,8 +331,11 @@ export default function HistoryPage() {
                           <p className="font-medium text-gray-800">{item.product.name}</p>
                           <p className="text-sm text-gray-500">
                             Qty: {item.quantity}
-                            {item.returnedQuantity > 0 && (
-                              <span className="text-red-600"> (Returned: {item.returnedQuantity})</span>
+                            {!!item.shortQuantity && (
+                              <span className="text-orange-600"> (Not available: {item.shortQuantity})</span>
+                            )}
+                            {item.returnedQuantity + (item.faultReturnQuantity || 0) > 0 && (
+                              <span className="text-red-600"> (Returned: {item.returnedQuantity + (item.faultReturnQuantity || 0)})</span>
                             )}
                             {item.missingQuantity > 0 && (
                               <span className="text-purple-600"> (Missing: {item.missingQuantity})</span>
@@ -336,51 +344,43 @@ export default function HistoryPage() {
                         </div>
                         <div className="text-right">
                           <p className="font-semibold text-[#0F9D8F]">
-                            ৳{(item.price * item.quantity).toFixed(2)}
+                            ৳{((Math.round(item.price * 100) * item.quantity) / 100).toFixed(2)}
                           </p>
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  {/* Totals */}
-                  {orderDetails.items.some(item => item.returnedQuantity > 0) && (
-                    <div className="border-t mt-4 pt-4 flex justify-between text-red-600">
-                      <span>Returned Value:</span>
-                      <span>
-                        - ৳
-                        {orderDetails.items
-                          .reduce((sum, item) => sum + item.returnedQuantity * item.price, 0)
-                          .toFixed(2)}
-                      </span>
-                    </div>
-                  )}
-                  {orderDetails.items.some(item => (item.missingQuantity || 0) > 0) && (
-                    <div className="border-t mt-2 pt-2 flex justify-between text-purple-600">
-                      <span>Missing Value:</span>
-                      <span>
-                        - ৳
-                        {orderDetails.items
-                          .reduce((sum, item) => sum + (item.missingQuantity || 0) * item.price, 0)
-                          .toFixed(2)}
-                      </span>
-                    </div>
-                  )}
-                  <div className="border-t mt-4 pt-4 flex justify-between font-bold text-lg">
-                    <span className='text-gray-700'>Original Total</span>
-                    <span className="text-[#0F9D8F]">৳{orderDetails.totalAmount.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between font-bold text-lg">
-                    <span className='text-gray-700'>Net Payable</span>
-                    <span className="text-[#0F9D8F]">
-                      ৳
-                      {(
-                        orderDetails.totalAmount -
-                        orderDetails.items.reduce((sum, item) => sum + item.returnedQuantity * item.price, 0) -
-                        orderDetails.items.reduce((sum, item) => sum + (item.missingQuantity || 0) * item.price, 0)
-                      ).toFixed(2)}
-                    </span>
-                  </div>
+                  {/* Totals: worked out on the server (the same numbers the delivery man collects) */}
+                  {(() => {
+                    const ordered = orderDetails.originalTotal ?? orderDetails.totalAmount;
+                    const offer = orderDetails.discountAmount ?? 0;
+                    const takenOut = ordered - offer - orderDetails.totalAmount;
+                    return (
+                      <div className="border-t mt-4 pt-4 space-y-1">
+                        <div className="flex justify-between text-gray-700">
+                          <span>Ordered</span>
+                          <span>৳{ordered.toFixed(2)}</span>
+                        </div>
+                        {takenOut > 0.004 && (
+                          <div className="flex justify-between text-red-600">
+                            <span>Not available / missing / returned</span>
+                            <span>- ৳{takenOut.toFixed(2)}</span>
+                          </div>
+                        )}
+                        {offer > 0 && (
+                          <div className="flex justify-between text-green-700">
+                            <span>Offer</span>
+                            <span>- ৳{offer.toFixed(2)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between font-bold text-lg pt-2">
+                          <span className="text-gray-700">Net Payable</span>
+                          <span className="text-[#0F9D8F]">৳{orderDetails.totalAmount.toFixed(2)}</span>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* Action Buttons for PENDING orders */}
                   {orderDetails.status === 'PENDING' && (
@@ -444,7 +444,7 @@ export default function HistoryPage() {
                   <div key={item.productId} className="flex items-center gap-3">
                     <div className="relative w-12 h-12 flex-shrink-0">
                       <Image
-                        src={item.image}
+                        src={item.image} unoptimized={isExternalImage(item.image)}
                         alt={item.name}
                         fill
                         className="object-contain rounded"

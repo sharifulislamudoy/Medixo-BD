@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { reportBrokenImage } from "@/lib/report-broken-image";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
+import { isExternalImage } from "@/lib/image-src";
 import { useRouter } from "next/navigation";
 import { LayoutGrid, Table, ShoppingCart, Minus, Plus, Check, X } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { useFavourites } from "@/contexts/FavouritesContext";
 import ImageModal from "@/components/ui/ImageModal";
+import { addToCartHref, openQuantityKeyboard } from "@/lib/quantity-keyboard";
 
 interface Product {
   id: string;
@@ -99,7 +102,8 @@ export default function ProductsPage() {
 
   const handleAddToCartNavigation = (product: Product, e: React.MouseEvent) => {
     e.stopPropagation();
-    router.push(`/products/${product.slug}`);
+    openQuantityKeyboard(); // must run inside the tap so the phone opens the number keypad
+    router.push(addToCartHref(product.slug));
   };
 
   const calculateDiscount = (mrp: number, sellPrice: number) => {
@@ -231,7 +235,7 @@ export default function ProductsPage() {
                           className="relative h-40 w-1/3 md:w-full"
                           onClick={(e) => handleImageClick(e, product.image)}
                         >
-                          <Image src={product.image} alt={product.name} fill className="object-cover" />
+                          <Image src={product.image} unoptimized={isExternalImage(product.image)} alt={product.name} fill className="object-cover" onError={() => reportBrokenImage(product.id)} />
                           {discount > 0 && (
                             <div className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">
                               {discount}% OFF
@@ -384,10 +388,11 @@ export default function ProductsPage() {
                                 onClick={(e) => handleImageClick(e, product.image)}
                               >
                                 <Image
-                                  src={product.image}
+                                  src={product.image} unoptimized={isExternalImage(product.image)}
                                   alt={product.name}
                                   fill
                                   className="object-cover rounded"
+                                  onError={() => reportBrokenImage(product.id)}
                                 />
                                 {discount > 0 && (
                                   <span className="absolute -top-1 -left-1 bg-red-500 text-white text-[10px] px-1 rounded-full">
@@ -537,10 +542,11 @@ export default function ProductsPage() {
                                 onClick={(e) => handleImageClick(e, product.image)}
                               >
                                 <Image
-                                  src={product.image}
+                                  src={product.image} unoptimized={isExternalImage(product.image)}
                                   alt={product.name}
                                   fill
                                   className="object-cover rounded"
+                                  onError={() => reportBrokenImage(product.id)}
                                 />
                                 {discount > 0 && (
                                   <span className="absolute -top-1 -left-1 bg-red-500 text-white text-[10px] px-1 rounded-full">

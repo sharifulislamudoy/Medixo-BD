@@ -2,6 +2,7 @@
 "use client";
 
 import Image from "next/image";
+import { isExternalImage } from "@/lib/image-src";
 import Link from "next/link";
 import { useFavourites } from "@/contexts/FavouritesContext";
 import { Heart, ShoppingCart } from "lucide-react";
@@ -40,7 +41,7 @@ export default function FavouritePage() {
           >
             <div className="relative h-40 sm:h-48 w-full">
               <Image
-                src={item.image}
+                src={item.image} unoptimized={isExternalImage(item.image)}
                 alt={item.name}
                 fill
                 className="object-contain p-2"

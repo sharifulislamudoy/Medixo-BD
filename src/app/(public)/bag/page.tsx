@@ -2,6 +2,7 @@
 "use client";
 
 import Image from "next/image";
+import { isExternalImage } from "@/lib/image-src";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Minus, Plus, Trash2 } from "lucide-react";
@@ -65,7 +66,7 @@ export default function BagPage() {
             <div className="flex items-center gap-4 flex-1">
               <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0">
                 <Image
-                  src={item.image}
+                  src={item.image} unoptimized={isExternalImage(item.image)}
                   alt={item.name}
                   fill
                   className="object-contain rounded-lg"

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Minus, Plus, ShoppingCart } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
+import { releaseQuantityKeyboard } from "@/lib/quantity-keyboard";
 
 interface Product {
   id: string;
@@ -14,23 +15,39 @@ interface Product {
 interface AddToCartButtonProps {
   product: Product;
   sticky?: boolean;
+  /** focus + select the quantity box and open the number keypad (used when coming from an "Add to Cart" button) */
+  autoFocusQuantity?: boolean;
 }
 
-export default function AddToCartButton({ product, sticky = false }: AddToCartButtonProps) {
-  const [quantity, setQuantity] = useState<number>(1);
+export default function AddToCartButton({ product, sticky = false, autoFocusQuantity = false }: AddToCartButtonProps) {
+  // kept as text so the customer can clear the box and type a new number
+  const [qtyText, setQtyText] = useState("1");
+  const inputRef = useRef<HTMLInputElement>(null);
   const { addItem } = useCart();
 
-  const handleQuantityChange = (value: number) => {
-    const safe = Math.max(1, Math.floor(value));
-    setQuantity(safe);
+  const quantity = Math.max(1, Math.floor(Number(qtyText)) || 1);
+
+  useEffect(() => {
+    if (!autoFocusQuantity) return;
+    const el = inputRef.current;
+    if (!el || el.offsetParent === null) return; // this copy is hidden (desktop vs mobile layout)
+    el.focus({ preventScroll: false });
+    el.select();
+    releaseQuantityKeyboard();
+  }, [autoFocusQuantity]);
+
+  const handleChange = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, 5);
+    setQtyText(digits);
   };
 
-  const increment = () => setQuantity((prev) => prev + 1);
-  const decrement = () => setQuantity((prev) => Math.max(prev - 1, 1));
+  const increment = () => setQtyText(String(quantity + 1));
+  const decrement = () => setQtyText(String(Math.max(quantity - 1, 1)));
 
   const handleAdd = () => {
     addItem(product, quantity);
-    setQuantity(1);
+    setQtyText("1");
+    inputRef.current?.blur();
   };
 
   const quantityInput = (
@@ -44,11 +61,18 @@ export default function AddToCartButton({ product, sticky = false }: AddToCartBu
         <Minus size={20} />
       </button>
       <input
-        type="number"
-        min="1"
-        value={quantity}
-        onChange={(e) => handleQuantityChange(Number(e.target.value))}
-        className="w-14 text-center border-0 bg-transparent text-black font-medium text-lg [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        ref={inputRef}
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        enterKeyHint="done"
+        aria-label="Quantity"
+        value={qtyText}
+        onChange={(e) => handleChange(e.target.value)}
+        onFocus={(e) => e.currentTarget.select()}
+        onBlur={() => { if (!qtyText || Number(qtyText) < 1) setQtyText("1"); }}
+        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAdd(); } }}
+        className="w-14 text-center border-0 bg-transparent text-black font-medium text-lg outline-none focus:bg-[#0F9D8F]/10 rounded"
       />
       <button
         type="button"

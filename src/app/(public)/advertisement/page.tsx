@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { isExternalImage } from "@/lib/image-src";
 import Link from "next/link";
 import { motion } from "framer-motion";
 
@@ -42,7 +43,7 @@ export default function AdvertisementPage() {
             >
               <div className="relative w-full h-48">
                 <Image
-                  src={ad.imageUrl}
+                  src={ad.imageUrl} unoptimized={isExternalImage(ad.imageUrl)}
                   alt={ad.title}
                   fill
                   className="object-cover"
