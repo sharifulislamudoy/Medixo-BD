@@ -7,6 +7,8 @@ import Image from 'next/image';
 import { isExternalImage } from "@/lib/image-src";
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
+import MonthSummary from '@/components/MonthSummary';
+import type { MyDues } from '@/lib/account-stats';
 
 interface OrderSummary {
   id: string;
@@ -53,6 +55,7 @@ export default function HistoryPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [orders, setOrders] = useState<OrderSummary[]>([]);
+  const [dues, setDues] = useState<MyDues | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Details modal state
@@ -78,6 +81,10 @@ export default function HistoryPage() {
   }, [status, router]);
 
   const fetchOrders = async () => {
+    fetch('/api/me/dues', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setDues(d))
+      .catch(() => {});
     try {
       const res = await fetch('/api/orders/history');
       const data = await res.json();
@@ -230,8 +237,10 @@ export default function HistoryPage() {
   if (loading) return <div className="text-center py-10">Loading...</div>;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-6 text-black">Order History</h1>
+    <div className="max-w-7xl mx-auto px-4 py-8 pb-28 md:pb-8">
+      <h1 className="text-3xl font-bold mb-6 text-black">Order history</h1>
+      <MonthSummary dues={dues} />
+      <h2 className="text-2xl font-bold mb-4 text-black">All orders</h2>
       {orders.length === 0 ? (
         <p className="text-gray-600">No orders yet.</p>
       ) : (
@@ -260,6 +269,14 @@ export default function HistoryPage() {
               >
                 {order.status}
               </p>
+              {(() => {
+                const d = dues?.orders.find((x) => x.id === order.id);
+                return d ? (
+                  <p className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                    Due ৳{d.due.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                  </p>
+                ) : null;
+              })()}
             </div>
           ))}
         </div>

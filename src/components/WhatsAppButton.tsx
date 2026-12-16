@@ -7,8 +7,8 @@ import { useSession } from "@/lib/session-client";
 // Set NEXT_PUBLIC_WHATSAPP_NUMBER in the customer app's .env; the button stays hidden without it.
 const WHATSAPP_NUMBER = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, "");
 
-/** Floating WhatsApp button. Signed-in customers get their name and phone pre-filled in the message. */
-export default function WhatsAppButton() {
+/** WhatsApp button for the navbar. Signed-in customers get their name and phone pre-filled in the message. */
+export default function WhatsAppButton({ className = "" }: { className?: string }) {
   const { data: session } = useSession();
   if (!WHATSAPP_NUMBER) return null;
 
@@ -31,12 +31,9 @@ export default function WhatsAppButton() {
       rel="noopener noreferrer"
       aria-label="Chat with Medixo on WhatsApp"
       title="WhatsApp"
-      // Mobile: sits above the bottom navigation (shown to signed-in users); desktop: bottom-right corner
-      className={`fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg ring-4 ring-white transition-transform hover:scale-105 active:scale-95 md:bottom-6 md:right-6 ${
-        session ? "bottom-24" : "bottom-6"
-      }`}
+      className={`flex h-10 w-10 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm transition-transform hover:scale-105 active:scale-95 ${className}`}
     >
-      <MessageCircle className="h-7 w-7" fill="currentColor" strokeWidth={1.5} />
+      <MessageCircle className="h-5 w-5" fill="currentColor" strokeWidth={1.5} />
     </a>
   );
 }

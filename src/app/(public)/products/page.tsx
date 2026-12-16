@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import SearchModal from "@/components/SearchModal";
 import { reportBrokenImage } from "@/lib/report-broken-image";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { isExternalImage } from "@/lib/image-src";
 import { useRouter } from "next/navigation";
-import { LayoutGrid, Table, ShoppingCart, Minus, Plus, Check, X } from "lucide-react";
+import { LayoutGrid, Table, ShoppingCart, Minus, Plus, Check, X, Building2 } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { useFavourites } from "@/contexts/FavouritesContext";
 import ImageModal from "@/components/ui/ImageModal";
@@ -29,6 +31,15 @@ interface Product {
 
 type ViewMode = "card" | "table";
 
+/** Reads ?company= and ?q= (from the search window) whenever the address changes */
+function UrlFilters({ onChange }: { onChange: (company: string, q: string) => void }) {
+  const sp = useSearchParams();
+  const company = sp.get("company") ?? "";
+  const q = sp.get("q") ?? "";
+  useEffect(() => onChange(company, q), [company, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 const PAGE_SIZE = 48;
 
 export default function ProductsPage() {
@@ -36,6 +47,8 @@ export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [filtered, setFiltered] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
+  const [company, setCompany] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [viewMode, setViewMode] = useState<ViewMode>("card");
   const [isLoading, setIsLoading] = useState(true);
@@ -74,13 +87,21 @@ export default function ProductsPage() {
     setFiltered(
       products.filter(
         (p) =>
-          p.name.toLowerCase().includes(lower) ||
-          p.generic?.name.toLowerCase().includes(lower) ||
-          p.brand?.name.toLowerCase().includes(lower)
+          (!company || p.brand?.name === company) &&
+          (p.name.toLowerCase().includes(lower) ||
+            p.generic?.name.toLowerCase().includes(lower) ||
+            p.brand?.name.toLowerCase().includes(lower))
       )
     );
     setVisibleCount(PAGE_SIZE);
-  }, [search, products]);
+  }, [search, company, products]);
+
+  const clearCompany = () => {
+    setCompany("");
+    const p = new URLSearchParams(window.location.search);
+    p.delete("company");
+    router.replace(`/products${p.toString() ? `?${p}` : ""}`);
+  };
 
   // Thousands of products: render them in batches
   const visible = filtered.slice(0, visibleCount);
@@ -174,6 +195,15 @@ export default function ProductsPage() {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <UrlFilters
+          onChange={(c, q) => {
+            setCompany(c);
+            setSearch(q);
+          }}
+        />
+      </Suspense>
+      <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} initialCompany={company} initialQuery={search} />
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -206,6 +236,21 @@ export default function ProductsPage() {
             </div>
           </div>
         </div>
+
+        {company && (
+          <div className="mb-5 -mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F9D8F]/10 py-1.5 pl-3 pr-1.5 font-medium text-[#0b7268]">
+              <Building2 size={15} /> {company}
+              <button onClick={clearCompany} className="rounded-full p-0.5 hover:bg-[#0F9D8F]/20" aria-label="Show all companies">
+                <X size={15} />
+              </button>
+            </span>
+            <span className="text-gray-500">{isLoading ? "" : `${filtered.length} product(s)`}</span>
+            <button onClick={() => setSearchOpen(true)} className="text-[#156A98] underline">
+              Change company
+            </button>
+          </div>
+        )}
 
         {/* Products Display */}
         {viewMode === "card" && (

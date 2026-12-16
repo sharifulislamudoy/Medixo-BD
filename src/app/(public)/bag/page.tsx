@@ -1,5 +1,6 @@
 // app/bag/page.tsx
 "use client";
+import OfferHint from "@/components/OfferHint";
 
 import Image from "next/image";
 import { isExternalImage } from "@/lib/image-src";
@@ -52,6 +53,7 @@ export default function BagPage() {
             <span className="font-medium text-gray-700">Subtotal</span>
             <span className="font-bold text-[#0F9D8F]">৳{totalPrice.toFixed(2)}</span>
           </div>
+          <OfferHint total={totalPrice} />
         </div>
       </div>
 
@@ -123,6 +125,7 @@ export default function BagPage() {
             <span className="font-medium text-gray-700">Subtotal</span>
             <span className="font-bold text-[#0F9D8F]">৳{totalPrice.toFixed(2)}</span>
           </div>
+          <OfferHint total={totalPrice} />
         </div>
       </div>
 

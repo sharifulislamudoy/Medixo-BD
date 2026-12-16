@@ -5,11 +5,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "@/lib/session-client";
 import { X, Star } from "lucide-react";
 import toast from "react-hot-toast";
+import { OPEN_REVIEW, REVIEWED, type OpenReviewDetail, type ReviewedDetail } from "@/lib/review-events";
 
 interface PendingOrder {
   id: string;
-  invoiceNo: string;
+  invoiceNo?: string | null;
 }
+
+const LABELS = ["", "খুব খারাপ", "খারাপ", "মোটামুটি", "ভালো", "অসাধারণ"];
 
 export default function ReviewModal() {
   const { data: session } = useSession();
@@ -42,6 +45,20 @@ export default function ReviewModal() {
     checkPending();
   }, [session]);
 
+  // Opened from the bell, or live when an order is delivered
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const { orderId, invoiceNo } = (e as CustomEvent<OpenReviewDetail>).detail;
+      setPendingOrder({ id: orderId, invoiceNo });
+      setRating(0);
+      setHoverRating(0);
+      setComment("");
+      setShow(true);
+    };
+    window.addEventListener(OPEN_REVIEW, onOpen);
+    return () => window.removeEventListener(OPEN_REVIEW, onOpen);
+  }, []);
+
   const dismissReview = async () => {
     if (!pendingOrder) return;
     try {
@@ -68,14 +85,16 @@ export default function ReviewModal() {
       });
       if (res.ok) {
         toast.success("Thank you for your feedback! 🙏");
+        window.dispatchEvent(new CustomEvent<ReviewedDetail>(REVIEWED, { detail: { orderId: pendingOrder.id, rating } }));
+        setShow(false);
       } else {
-        toast.error("Failed to submit review.");
+        const data = await res.json().catch(() => null);
+        toast.error(data?.error || "Failed to submit review.");
       }
     } catch (e) {
       toast.error("Something went wrong");
     } finally {
       setSubmitting(false);
-      setShow(false);
     }
   };
 
@@ -110,7 +129,7 @@ export default function ReviewModal() {
               Medixo-র সাথে থাকার জন্য ধন্যবাদ!
             </h2>
             <p className="text-sm sm:text-base text-gray-600 text-center mb-6">
-              আপনার অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে। আপনি চাইলে আপনার মূল্যবান মতামত দিয়ে আমাদের সাহায্য করতে পারেন।
+              আপনার অর্ডারটি{pendingOrder.invoiceNo ? ` (${pendingOrder.invoiceNo})` : ""} সফলভাবে ডেলিভারি করা হয়েছে। আপনার অভিজ্ঞতা কেমন ছিল?
             </p>
 
             {/* Stars */}
@@ -136,11 +155,14 @@ export default function ReviewModal() {
               ))}
             </div>
 
+            <p className="h-5 text-center text-sm font-medium text-amber-600 mb-3">{LABELS[hoverRating || rating]}</p>
+
             {/* Textarea */}
             <textarea
               rows={3}
               placeholder="আপনার মতামত লিখুন (ঐচ্ছিক)"
               value={comment}
+              maxLength={1000}
               onChange={(e) => setComment(e.target.value)}
               className="w-full border text-gray-700 border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none resize-none mb-4"
             />

@@ -1,11 +1,16 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSession, signOut } from "@/lib/session-client";
 import { useRouter, usePathname } from "next/navigation";
+import { useCart } from "@/contexts/CartContext";
+import { useFavourites } from "@/contexts/FavouritesContext";
+import SearchModal from "@/components/SearchModal";
+import WhatsAppButton from "@/components/WhatsAppButton";
+import NotificationBell from "@/components/NotificationBell";
 
 import {
   Home,
@@ -24,16 +29,9 @@ import {
   XCircle,
   Target,
   CircleDollarSign,
-  Bell,
+  Trophy,
 } from "lucide-react";
 
-
-interface SearchProduct {
-  id: string;
-  slug: string;
-  name: string;
-  brand?: { name: string } | null;
-}
 
 export default function Navbar() {
   const router = useRouter();
@@ -43,11 +41,12 @@ export default function Navbar() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [allProducts, setAllProducts] = useState<SearchProduct[]>([]);
-  const [searchResults, setSearchResults] = useState<SearchProduct[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [showSearchDropdown, setShowSearchDropdown] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const { items: cartItems } = useCart();
+  const { favourites } = useFavourites();
+  // how many different products are in the bag / favourites (shown on the icons)
+  const bagCount = cartItems.length;
+  const favCount = favourites.length;
 
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstallable, setIsInstallable] = useState(false);
@@ -55,20 +54,17 @@ export default function Navbar() {
   const [isIOS, setIsIOS] = useState(false);
   const [showIOSModal, setShowIOSModal] = useState(false);
 
-  const searchRef = useRef<HTMLDivElement>(null);
-  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const { data: session, status } = useSession();
   const isLoggedIn = !!session;
-  const historyRoute = "/history";
-  const loggedInNavItems = [
-    { name: "Products", href: "/products", icon: Package },
-    { name: "Bag", href: "/bag", icon: ShoppingBag },
-    { name: "Favourite", href: "/favourite", icon: Heart },
-    { name: "History", href: "/history", icon: History },
+  // Profile menu: only what is NOT already on screen.
+  // Desktop top bar has Products, Favourite and Bag → menu: History + Leaderboard.
+  // Mobile bottom bar has Home, Products, Bag, Favourite, History → menu: Leaderboard.
+  const dropdownNavItems = [
+    { name: "Order history", href: "/history", icon: History },
+    { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
   ];
-
-  const dropdownNavItems = loggedInNavItems;
+  const mobileDropdownItems = [{ name: "Leaderboard", href: "/leaderboard", icon: Trophy }];
   const desktopNavItems = [
     { name: "Products", href: "/products", activeWhen: "/products" },
   ];
@@ -80,86 +76,17 @@ export default function Navbar() {
         { name: "Products", href: "/products", activeWhen: "/products" },
       ];
     }
-    return loggedInNavItems.map(({name,href}) => ({name,href,activeWhen:href}));
+    // the bottom bar already has Home, Products, Bag, Favourite and History
+    return [
+      { name: "Leaderboard", href: "/leaderboard", activeWhen: "/leaderboard" },
+      { name: "Offers & announcements", href: "/advertisement", activeWhen: "/advertisement" },
+    ];
   };
 
   const isActive = (path: string) => {
     if (path === "/") return pathname === "/";
     return pathname.startsWith(path);
   };
-
-  // Fetch all products for search (same as before)
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const res = await fetch("/api/products");
-        const data = await res.json();
-        if (Array.isArray(data)) {
-          setAllProducts(
-            data.map((p: any) => ({
-              id: p.id,
-              slug: p.slug,
-              name: p.name,
-              brand: p.brand,
-            }))
-          );
-        } else {
-          console.error("API returned non-array:", data);
-          setAllProducts([]);
-        }
-      } catch (error) {
-        console.error("Failed to fetch products for search", error);
-        setAllProducts([]);
-      }
-    };
-    fetchProducts();
-  }, []);
-
-  // Debounced search filter
-  useEffect(() => {
-    if (searchQuery.trim() === "") {
-      setSearchResults([]);
-      setShowSearchDropdown(false);
-      return;
-    }
-    setIsSearching(true);
-    setShowSearchDropdown(true);
-    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-    searchTimeoutRef.current = setTimeout(() => {
-      const query = searchQuery.toLowerCase();
-      const filtered = allProducts
-        .filter(
-          (product) =>
-            product.name.toLowerCase().includes(query) ||
-            (product.brand?.name && product.brand.name.toLowerCase().includes(query))
-        )
-        .slice(0, 5);
-      setSearchResults(filtered);
-      setIsSearching(false);
-    }, 300);
-    return () => {
-      if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-    };
-  }, [searchQuery, allProducts]);
-
-  // Close dropdown on outside click
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
-        setShowSearchDropdown(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowSearchDropdown(false);
-    };
-    window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
-  }, []);
 
   // PWA detection (unchanged)
   useEffect(() => {
@@ -208,17 +135,6 @@ export default function Navbar() {
     } else if (isIOS) {
       setShowIOSModal(true);
     }
-  };
-
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value);
-  const handleSearchFocus = () => {
-    if (searchQuery.trim() !== "") setShowSearchDropdown(true);
-  };
-
-  const handleResultClick = (productSlug: string) => {
-    setShowSearchDropdown(false);
-    setSearchQuery("");
-    router.push(`/products/${productSlug}`);
   };
 
   useEffect(() => {
@@ -316,31 +232,34 @@ export default function Navbar() {
                 })}
               </div>
 
-              <div className="relative max-w-xs w-full" ref={searchRef}>
-                <input
-                  type="text"
-                  placeholder="Search medicines..."
-                  value={searchQuery}
-                  onChange={handleSearchChange}
-                  onFocus={handleSearchFocus}
-                  className="w-full text-black border border-gray-200 rounded-full py-2 px-4 pl-10 focus:outline-none focus:ring-2 focus:ring-[#0F9D8F]/50 focus:border-[#0F9D8F] transition-all duration-300"
-                />
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="relative max-w-xs w-full text-left text-gray-400 border border-gray-200 rounded-full py-2 px-4 pl-10 hover:border-[#0F9D8F] transition-all duration-300"
+              >
+                Search medicines or company…
                 <Search className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
-              </div>
+              </button>
             </div>
 
             {/* Right: Install (removed from here) + Ad Link + Login/Avatar */}
-            <div className="flex items-center gap-3 flex-shrink-0">
-              {/* Advertisement icon (shown for all logged-in users) */}
+            <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
               {session && (
-                <Link
-                  href="/advertisement"
-                  className="relative p-2 rounded-lg text-gray-600 hover:text-[#156A98] hover:bg-[#156A98]/10 transition-colors"
-                  aria-label="Advertisements"
-                >
-                  <Bell className="h-6 w-6" />
-                </Link>
+                <>
+                  <Link href="/favourite" className="relative hidden md:flex p-2 rounded-lg text-gray-600 hover:text-[#156A98] hover:bg-[#156A98]/10" aria-label={`Favourites (${favCount})`}>
+                    <Heart className="h-6 w-6" />
+                    {favCount > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold leading-[18px] text-center">{favCount > 99 ? "99+" : favCount}</span>}
+                  </Link>
+                  <Link href="/bag" className="relative hidden md:flex p-2 rounded-lg text-gray-600 hover:text-[#156A98] hover:bg-[#156A98]/10" aria-label={`Bag (${bagCount})`}>
+                    <ShoppingBag className="h-6 w-6" />
+                    {bagCount > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0F9D8F] text-white text-[11px] font-bold leading-[18px] text-center">{bagCount > 99 ? "99+" : bagCount}</span>}
+                  </Link>
+                </>
               )}
+              {/* Notifications (order delivered → rate it). Offers & announcements are linked inside. */}
+              <NotificationBell />
+              {/* WhatsApp: between the bell and the profile */}
+              <WhatsAppButton />
 
               {status === "loading" ? (
                 <div className="w-9 h-9 rounded-full bg-gray-200 animate-pulse" />
@@ -391,16 +310,22 @@ export default function Navbar() {
 
                           </>
                         ) : (
-                          <Link
-                            href={historyRoute}
-                            className={`flex items-center gap-2 px-4 py-2.5 text-sm transition-colors duration-200 ${
-                              isActive(historyRoute) ? "text-[#0F9D8F] bg-[#0F9D8F]/10" : "text-gray-700 hover:bg-[#0F9D8F]/10 hover:text-[#0F9D8F]"
-                            }`}
-                            onClick={() => setIsDropdownOpen(false)}
-                          >
-                            <User className="h-4 w-4" />
-                            Order history
-                          </Link>
+                          mobileDropdownItems.map((item) => {
+                            const Icon = item.icon;
+                            return (
+                              <Link
+                                key={item.name}
+                                href={item.href}
+                                className={`flex items-center gap-2 px-4 py-2.5 text-sm transition-colors duration-200 ${
+                                  isActive(item.href) ? "text-[#0F9D8F] bg-[#0F9D8F]/10" : "text-gray-700 hover:bg-[#0F9D8F]/10 hover:text-[#0F9D8F]"
+                                }`}
+                                onClick={() => setIsDropdownOpen(false)}
+                              >
+                                <Icon className="h-4 w-4" />
+                                {item.name}
+                              </Link>
+                            );
+                          })
                         )}
 
                         {/* Install App button inside dropdown (only shown when installable and not installed) */}
@@ -453,59 +378,16 @@ export default function Navbar() {
         {/* Mobile Search Bar */}
         <div className="block md:hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3">
           <div className="flex justify-center">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.3 }}
-              className="relative w-full"
-              ref={searchRef}
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="relative w-full text-left text-gray-400 border border-gray-200 rounded-full py-2 px-4 pl-10"
             >
-              <input
-                type="text"
-                placeholder="Search medicines..."
-                value={searchQuery}
-                onChange={handleSearchChange}
-                onFocus={handleSearchFocus}
-                className="w-full text-black border border-gray-200 rounded-full py-2 px-4 pl-10 focus:outline-none focus:ring-2 focus:ring-[#0F9D8F]/50 focus:border-[#0F9D8F] transition-all duration-300"
-              />
+              Search medicines or company…
               <Search className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
-            </motion.div>
+            </button>
           </div>
         </div>
-
-        {/* Search Results Dropdown */}
-        <AnimatePresence>
-          {showSearchDropdown && (searchResults.length > 0 || isSearching) && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="absolute max-w-3xl mx-auto top-full left-0 right-0 bg-white shadow-xl border-t border-gray-100 max-h-96 overflow-y-auto z-50"
-            >
-              <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
-                {isSearching ? (
-                  <div className="py-4 text-center text-gray-500">Searching...</div>
-                ) : (
-                  <ul className="lg:max-h-50 max-h-40 overflow-y-auto">
-                    {searchResults.map((product) => (
-                      <li key={product.id}>
-                        <button
-                          onClick={() => handleResultClick(product.slug)}
-                          className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-center justify-between group"
-                        >
-                          <span className="text-gray-700 group-hover:text-[#0F9D8F]">{product.name}</span>
-                          {product.brand?.name && (
-                            <span className="text-sm text-gray-400">{product.brand.name}</span>
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Mobile Hamburger Menu */}
         <AnimatePresence>
@@ -543,6 +425,8 @@ export default function Navbar() {
           )}
         </AnimatePresence>
       </motion.nav>
+
+      <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
 
       {/* Overlay for mobile menu */}
       <AnimatePresence>
@@ -625,9 +509,10 @@ export default function Navbar() {
                   <Package className="h-5 w-5" />
                   <span className="text-xs mt-1">Products</span>
                 </Link>
-                <Link href="/bag" className="relative -mt-6 flex flex-col items-center">
-                  <div className="bg-gradient-to-r from-[#156A98] to-[#0F9D8F] p-3 rounded-full shadow-lg transform transition-all duration-300 hover:scale-110">
+                <Link href="/bag" className="relative -mt-6 flex flex-col items-center" aria-label={`Bag (${bagCount})`}>
+                  <div className="relative bg-gradient-to-r from-[#156A98] to-[#0F9D8F] p-3 rounded-full shadow-lg transform transition-all duration-300 hover:scale-110">
                     <ShoppingBag className="h-7 w-7 text-white" />
+                    {bagCount > 0 && <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[11px] font-bold leading-5 text-center ring-2 ring-white">{bagCount > 99 ? "99+" : bagCount}</span>}
                   </div>
                   <span className="text-xs mt-1 font-medium text-gray-700">Bag</span>
                 </Link>
@@ -637,7 +522,10 @@ export default function Navbar() {
                     isActive("/favourite") ? "text-[#0F9D8F]" : "text-gray-600 hover:text-[#0F9D8F]"
                   }`}
                 >
-                  <Heart className="h-5 w-5" />
+                  <span className="relative">
+                    <Heart className="h-5 w-5" />
+                    {favCount > 0 && <span className="absolute -top-2 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-4 text-center">{favCount > 99 ? "99+" : favCount}</span>}
+                  </span>
                   <span className="text-xs mt-1">Favourite</span>
                 </Link>
                 <Link
