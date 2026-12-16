@@ -15,6 +15,8 @@ export interface CartItem {
 interface CartContextType {
   items: CartItem[];
   addItem: (product: any, quantity: number) => void;
+  /** add several at once with one message (Buy again / Order again) */
+  addMany: (lines: { product: { id: string; name: string; image: string; sellPrice: number }; quantity: number }[]) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
@@ -74,6 +76,22 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
     toast.success("Added to cart");
   };
 
+  const addMany = (lines: { product: { id: string; name: string; image: string; sellPrice: number }; quantity: number }[]) => {
+    const valid = lines.filter((l) => l.quantity > 0);
+    if (!valid.length) return;
+    setItems((prev) => {
+      const next = [...prev];
+      for (const { product, quantity } of valid) {
+        const i = next.findIndex((x) => x.id === product.id);
+        // today's price, so the order page does not see an old one
+        if (i >= 0) next[i] = { ...next[i], price: product.sellPrice, quantity: next[i].quantity + quantity };
+        else next.push({ id: product.id, name: product.name, image: product.image, price: product.sellPrice, quantity });
+      }
+      return next;
+    });
+    toast.success(`${valid.length} item${valid.length > 1 ? "s" : ""} added to bag`);
+  };
+
   const removeItem = (id: string) => {
     setItems(prev => prev.filter(item => item.id !== id));
     toast.success("Removed from cart");
@@ -96,7 +114,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const totalPrice = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   return (
-    <CartContext.Provider value={{ items, addItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice }}>
+    <CartContext.Provider value={{ items, addItem, addMany, removeItem, updateQuantity, clearCart, totalItems, totalPrice }}>
       {children}
     </CartContext.Provider>
   );

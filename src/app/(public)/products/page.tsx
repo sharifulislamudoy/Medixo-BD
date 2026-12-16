@@ -2,6 +2,8 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import ReorderNudge from "@/components/ReorderNudge";
+import MyOffersBanner from "@/components/MyOffersBanner";
 import SearchModal from "@/components/SearchModal";
 import { reportBrokenImage } from "@/lib/report-broken-image";
 import { motion, AnimatePresence } from "framer-motion";
@@ -209,6 +211,8 @@ export default function ProductsPage() {
         animate={{ opacity: 1 }}
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
       >
+        <MyOffersBanner className="mb-3" />
+        <ReorderNudge className="mb-5" />
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <h1 className="text-3xl font-bold text-gray-800">Products</h1>
@@ -313,7 +317,7 @@ export default function ProductsPage() {
                             </svg>
                           </button>
                         </div>
-                        <div className="p-4">
+                        <div className="p-4 md:pb-1">
                           <h3 className="font-semibold text-lg text-gray-800 line-clamp-1">
                             {product.name}
                           </h3>
@@ -328,7 +332,7 @@ export default function ProductsPage() {
                           <span className={`text-sm ${product.availability ? 'text-green-600' : 'text-red-500'}`}>
                             {product.availability ? 'In Stock' : 'Out of Stock'}
                           </span>
-                          <div className="flex items-center justify-between mt-3">
+                          <div className="flex items-center justify-between mt-3 md:mt-1">
                             <div className="flex items-center gap-2">
                               <span className="text-xl font-bold text-[#0F9D8F]">৳{product.sellPrice}</span>
                               {product.mrp > product.sellPrice && (
@@ -338,7 +342,7 @@ export default function ProductsPage() {
                           </div>
                         </div>
                       </div>
-                      <div className="p-1 md:p-4 pb-2" onClick={(e) => e.stopPropagation()}>
+                      <div className="p-1 pb-2 md:px-4 md:pt-2 md:pb-3" onClick={(e) => e.stopPropagation()}>
                         <div className="flex gap-2">
                           {isAdding ? (
                             <div className="flex-1 flex items-center justify-between gap-1 bg-gray-100 rounded-lg">

@@ -9,6 +9,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import MonthSummary from '@/components/MonthSummary';
 import type { MyDues } from '@/lib/account-stats';
+import { useCart } from '@/contexts/CartContext';
+import { RotateCcw } from 'lucide-react';
 
 interface OrderSummary {
   id: string;
@@ -56,6 +58,27 @@ export default function HistoryPage() {
   const router = useRouter();
   const [orders, setOrders] = useState<OrderSummary[]>([]);
   const [dues, setDues] = useState<MyDues | null>(null);
+  const { addMany } = useCart();
+  const [againId, setAgainId] = useState<string | null>(null);
+
+  // Order again: the same items at today's prices (items no longer sold are skipped)
+  const orderAgain = async (orderId: string) => {
+    setAgainId(orderId);
+    try {
+      const r = await fetch(`/api/me/reorder/orders/${orderId}`, { cache: 'no-store' });
+      if (!r.ok) throw new Error();
+      const o: { items: { productId: string; name: string; image: string; price: number; available: boolean; qty: number }[] } = await r.json();
+      const ok = o.items.filter((i) => i.available);
+      if (!ok.length) return toast.error('None of these items can be ordered now');
+      addMany(ok.map((i) => ({ product: { id: i.productId, name: i.name, image: i.image, sellPrice: i.price }, quantity: i.qty })));
+      const skipped = o.items.length - ok.length;
+      if (skipped) toast(`${skipped} item(s) are not available now and were skipped`);
+    } catch {
+      toast.error('Could not load this order');
+    } finally {
+      setAgainId(null);
+    }
+  };
   const [loading, setLoading] = useState(true);
 
   // Details modal state
@@ -277,6 +300,19 @@ export default function HistoryPage() {
                   </p>
                 ) : null;
               })()}
+              {order.status !== 'CANCELLED' && order.status !== 'RETURNED' && (
+                <button
+                  type="button"
+                  disabled={againId === order.id}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    orderAgain(order.id);
+                  }}
+                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#0F9D8F] py-1.5 text-sm font-medium text-[#0F9D8F] hover:bg-[#0F9D8F]/10 disabled:opacity-50"
+                >
+                  <RotateCcw className="h-4 w-4" /> {againId === order.id ? 'Adding…' : 'Order again'}
+                </button>
+              )}
             </div>
           ))}
         </div>

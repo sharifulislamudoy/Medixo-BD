@@ -1,6 +1,8 @@
 // app/bag/page.tsx
 "use client";
 import OfferHint from "@/components/OfferHint";
+import MyOffersBanner, { loadMyOffers } from "@/components/MyOffersBanner";
+import { useEffect, useState } from "react";
 
 import Image from "next/image";
 import { isExternalImage } from "@/lib/image-src";
@@ -12,6 +14,15 @@ import { useCart } from "@/contexts/CartContext";
 export default function BagPage() {
   const router = useRouter();
   const { items, updateQuantity, removeItem, totalPrice, totalItems } = useCart();
+  // personal product offers: productId → extra %
+  const [extra, setExtra] = useState<Record<string, number>>({});
+  useEffect(() => {
+    loadMyOffers().then((offers) => {
+      const m: Record<string, number> = {};
+      for (const o of offers) if (o.kind === "PRODUCT" && o.status === "ACTIVE") for (const p of o.products) m[p.id] = Math.max(m[p.id] ?? 0, o.percent);
+      setExtra(m);
+    });
+  }, []);
 
   const handlePlaceOrder = () => {
     router.push("/check-out");
@@ -35,6 +46,7 @@ export default function BagPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8">
       <h1 className="text-3xl font-bold text-gray-800 mb-6">Your Bag ({totalItems} items)</h1>
+      <MyOffersBanner className="mb-5" />
 
       {/* Place Order Button (desktop only) */}
       <div className="hidden md:flex justify-end mb-6">
@@ -78,7 +90,10 @@ export default function BagPage() {
                 <h3 className="text-base sm:text-lg font-semibold text-gray-800 truncate">
                   {item.name}
                 </h3>
-                <p className="text-sm text-gray-500">৳{item.price} each</p>
+                <p className="text-sm text-gray-500">
+                  ৳{item.price} each
+                  {extra[item.id] ? <span className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-700">+{extra[item.id]}% off for you</span> : null}
+                </p>
               </div>
             </div>
 

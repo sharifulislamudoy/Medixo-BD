@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Award, Crown, Gift, Medal, Trophy } from "lucide-react";
 import MonthPicker from "@/components/MonthPicker";
+import TierCard from "@/components/TierCard";
 import { loadStats, monthName, taka, type Stats } from "@/lib/account-stats";
 
 const medal = ["bg-amber-400 text-white", "bg-slate-300 text-slate-800", "bg-orange-300 text-orange-900"];
@@ -31,7 +32,7 @@ export default function LeaderboardPage() {
     <div className="mx-auto max-w-4xl px-4 py-8 pb-28 md:pb-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-3xl font-bold text-black">
-          <Trophy className="text-amber-500" /> Leaderboard
+          <Trophy className="text-amber-500" /> My tier &amp; ranking
         </h1>
         {s && <MonthPicker months={s.months.map((m) => m.month)} value={s.month.month} onChange={setMonth} />}
       </div>
@@ -46,6 +47,7 @@ export default function LeaderboardPage() {
         </div>
       ) : (
         <div className="space-y-5">
+          <TierCard />
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 p-5 text-white shadow-md">
               <div className="flex items-center gap-1.5 text-sm text-white/85">

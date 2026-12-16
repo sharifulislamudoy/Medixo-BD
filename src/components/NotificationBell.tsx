@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, CheckCircle2, Megaphone, Star } from "lucide-react";
+import { Bell, CheckCircle2, Megaphone, RotateCcw, Star } from "lucide-react";
 import toast from "react-hot-toast";
 import type { Socket } from "socket.io-client";
 import { useSession } from "@/lib/session-client";
@@ -11,7 +11,7 @@ import { REVIEWED, openReview, type ReviewedDetail } from "@/lib/review-events";
 
 type Item = {
   id: string;
-  type: "ORDER_DELIVERED";
+  type: "ORDER_DELIVERED" | "REORDER_REMINDER";
   title: string;
   body: string;
   orderId: string | null;
@@ -44,7 +44,7 @@ export default function NotificationBell() {
 
   // Something new arrived (socket or timer): toast + review popup, once per notification
   const announce = useCallback((n: Item) => {
-    toast.success(`${n.title}: ${n.invoiceNo ?? ""}`.trim(), { id: n.id, duration: 5000 });
+    toast.success(n.invoiceNo ? `${n.title}: ${n.invoiceNo}` : n.title, { id: n.id, duration: 5000 });
     if (n.type === "ORDER_DELIVERED" && n.orderId && n.rating == null) openReview({ orderId: n.orderId, invoiceNo: n.invoiceNo });
   }, []);
 
@@ -187,19 +187,34 @@ export default function NotificationBell() {
 
               <div className="max-h-[60vh] overflow-y-auto divide-y divide-gray-100">
                 {items.length === 0 ? (
-                  <p className="px-4 py-10 text-center text-sm text-gray-500">No notifications yet. When an order is delivered, you will see it here.</p>
+                  <p className="px-4 py-10 text-center text-sm text-gray-500">No notifications yet. Deliveries and reorder reminders show up here.</p>
                 ) : (
                   items.map((n) => (
                     <div key={n.id} className={`flex gap-3 px-4 py-3 ${n.read ? "" : "bg-[#0F9D8F]/5"}`}>
-                      <div className="mt-0.5 h-9 w-9 flex-shrink-0 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
-                        <CheckCircle2 className="h-5 w-5" />
-                      </div>
+                      {n.type === "REORDER_REMINDER" ? (
+                        <div className="mt-0.5 h-9 w-9 flex-shrink-0 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+                          <RotateCcw className="h-5 w-5" />
+                        </div>
+                      ) : (
+                        <div className="mt-0.5 h-9 w-9 flex-shrink-0 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                          <CheckCircle2 className="h-5 w-5" />
+                        </div>
+                      )}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
                           <p className="text-sm font-semibold text-gray-800">{n.title}</p>
                           <span className="text-[11px] text-gray-400 whitespace-nowrap">{ago(n.createdAt)}</span>
                         </div>
                         <p className="text-sm text-gray-600 break-words">{n.body}</p>
+                        {n.type === "REORDER_REMINDER" && (
+                          <Link
+                            href="/reorder"
+                            onClick={() => setOpen(false)}
+                            className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#156A98] to-[#0F9D8F] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" /> Reorder now
+                          </Link>
+                        )}
                         {n.type === "ORDER_DELIVERED" && n.orderId &&
                           (n.rating == null ? (
                             <button

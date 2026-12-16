@@ -30,6 +30,7 @@ import {
   Target,
   CircleDollarSign,
   Trophy,
+  RotateCcw,
 } from "lucide-react";
 
 
@@ -58,15 +59,20 @@ export default function Navbar() {
   const { data: session, status } = useSession();
   const isLoggedIn = !!session;
   // Profile menu: only what is NOT already on screen.
-  // Desktop top bar has Products, Favourite and Bag → menu: History + Leaderboard.
-  // Mobile bottom bar has Home, Products, Bag, Favourite, History → menu: Leaderboard.
+  // Desktop top bar has Products, Buy again, Favourite and Bag → menu: History + Leaderboard.
+  // Mobile bottom bar has Home, Products, Bag, Favourite, History → menu: Buy again + Leaderboard.
   const dropdownNavItems = [
     { name: "Order history", href: "/history", icon: History },
-    { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
+    { name: "My tier & ranking", href: "/leaderboard", icon: Trophy },
   ];
-  const mobileDropdownItems = [{ name: "Leaderboard", href: "/leaderboard", icon: Trophy }];
+  const mobileDropdownItems = [
+    { name: "Buy again", href: "/reorder", icon: RotateCcw },
+    { name: "My tier & ranking", href: "/leaderboard", icon: Trophy },
+  ];
   const desktopNavItems = [
     { name: "Products", href: "/products", activeWhen: "/products" },
+    // Smart reorder: what this shop buys regularly
+    ...(isLoggedIn ? [{ name: "Buy again", href: "/reorder", activeWhen: "/reorder" }] : []),
   ];
 
   const getMobileMenuItems = () => {
@@ -78,7 +84,8 @@ export default function Navbar() {
     }
     // the bottom bar already has Home, Products, Bag, Favourite and History
     return [
-      { name: "Leaderboard", href: "/leaderboard", activeWhen: "/leaderboard" },
+      { name: "Buy again", href: "/reorder", activeWhen: "/reorder" },
+      { name: "My tier & ranking", href: "/leaderboard", activeWhen: "/leaderboard" },
       { name: "Offers & announcements", href: "/advertisement", activeWhen: "/advertisement" },
     ];
   };
