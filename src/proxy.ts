@@ -11,7 +11,10 @@ export async function proxy(req:NextRequest){
     if(res.ok && (await res.json()).user.role===role) return NextResponse.next();
     if(res.status>=500) return new NextResponse("Medixo service is unavailable",{status:503});
   }
-  const res=NextResponse.redirect(new URL("/login",req.url));
+  // e.g. the invoice barcode opened /orders/0012 while signed out: come back there after signing in
+  const login=new URL("/login",req.url);
+  if(path!=="/") login.searchParams.set("next",path+req.nextUrl.search);
+  const res=NextResponse.redirect(login);
   res.cookies.delete(cookieName);
   return res;
 }

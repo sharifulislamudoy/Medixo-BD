@@ -5,7 +5,10 @@ export default function Login(){
   const [error,setError]=useState(""); const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
   useEffect(()=>{
-    if(new URLSearchParams(location.search).get("reason")==="signed-out")
+    const reason=new URLSearchParams(location.search).get("reason");
+    if(reason==="other-device")
+      setNotice("This account was signed in on another device, so it was signed out here. One account works on one device at a time.");
+    else if(reason==="signed-out")
       setNotice("You have been signed out. If your password was changed, sign in with the new password.");
   },[]);
   async function submit(e:FormEvent<HTMLFormElement>){
@@ -14,7 +17,9 @@ export default function Login(){
     try{
       const res=await fetch("/api/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)});
       if(!res.ok){const result=await res.json();throw new Error(result.message || result.error || "Sign-in failed")}
-      location.replace("/");
+      // back to the page that sent here (only a page of this site)
+      const next=new URLSearchParams(location.search).get("next");
+      location.replace(next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/");
     }catch(e){setError(e instanceof Error?e.message:"Unable to connect");setBusy(false)}
   }
   return <main className="grid min-h-screen place-items-center bg-slate-50 px-5"><form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 text-slate-900 shadow-sm">
