@@ -11,6 +11,82 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useSession } from '@/lib/session-client';
 import toast from 'react-hot-toast';
 
+type Preview = {
+  subtotal: number;
+  orderOffer: { percent: number; amount: number; personal: boolean } | null;
+  monthlyOffer: { percent: number; amount: number } | null;
+  extraDiscount: number;
+  discount: number;
+  afterDiscount: number;
+  round: number;
+  total: number;
+  nextOffer: { percent: number; addMore: number } | null;
+};
+const tk = (n: number) => `৳${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** Order summary: bag total → discounts → after discount → round → total */
+function Summary({ subtotal, p }: { subtotal: number; p: Preview | null }) {
+  const row = 'flex justify-between gap-3';
+  return (
+    <div className="space-y-2 text-sm">
+      <div className={row}>
+        <span className="text-gray-600">Items subtotal</span>
+        <span className="font-medium text-gray-800">{tk(p?.subtotal ?? subtotal)}</span>
+      </div>
+      {!p ? (
+        <div className="h-16 animate-pulse rounded bg-gray-100" />
+      ) : (
+        <>
+          {p.orderOffer && (
+            <div className={row}>
+              <span className="text-gray-600">{p.orderOffer.personal ? 'Your special offer' : 'Order discount'} ({p.orderOffer.percent}%)</span>
+              <span className="font-medium text-emerald-700">− {tk(p.orderOffer.amount)}</span>
+            </div>
+          )}
+          {p.monthlyOffer && (
+            <div className={row}>
+              <span className="text-gray-600">Monthly offer ({p.monthlyOffer.percent}%)</span>
+              <span className="font-medium text-emerald-700">− {tk(p.monthlyOffer.amount)}</span>
+            </div>
+          )}
+          {p.extraDiscount > 0 && (
+            <div className={row}>
+              <span className="text-gray-600">Extra discount on products</span>
+              <span className="font-medium text-emerald-700">− {tk(p.extraDiscount)}</span>
+            </div>
+          )}
+          {p.discount > 0 && (
+            <div className={`${row} border-t border-gray-200 pt-2`}>
+              <span className="text-gray-600">After discount</span>
+              <span className="font-medium text-gray-800">{tk(p.afterDiscount)}</span>
+            </div>
+          )}
+          {p.round !== 0 && (
+            <div className={row}>
+              <span className="text-gray-600">Round</span>
+              <span className="font-medium text-gray-800">
+                {p.round > 0 ? '+ ' : '− '}
+                {tk(Math.abs(p.round))}
+              </span>
+            </div>
+          )}
+          <div className={`${row} border-t border-gray-300 pt-2 text-base font-bold`}>
+            <span className="text-gray-800">Total</span>
+            <span className="text-[#0F9D8F]">{tk(p.total)}</span>
+          </div>
+          {p.discount > 0 && <p className="text-xs font-medium text-emerald-700">You save {tk(p.discount)} on this order.</p>}
+          {p.nextOffer && (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              Add {tk(p.nextOffer.addMore)} more to get {p.nextOffer.percent}% off this order.
+            </p>
+          )}
+          <p className="text-[11px] leading-snug text-gray-400">Free delivery. Your other orders today are added together when we pack them, so the discount can only stay the same or grow.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 interface SiteSettings {
   dailyCutoffHour: number;
   dailyCutoffMinute: number;
@@ -31,6 +107,24 @@ export default function CheckoutPage() {
   } | null>(null);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [showOffModal, setShowOffModal] = useState(false);
+  const [preview, setPreview] = useState<Preview | null>(null);
+
+  // what the shop will pay: discounts, personal offers and rounding, from the server (same rules as the invoice)
+  const bagKey = items.map((i) => `${i.id}:${i.quantity}`).join(',');
+  useEffect(() => {
+    if (!items.length) return;
+    const c = new AbortController();
+    fetch('/api/me/checkout/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: items.map((i) => ({ id: i.id, quantity: i.quantity })) }),
+      signal: c.signal,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setPreview(d))
+      .catch(() => {});
+    return () => c.abort();
+  }, [bagKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch site settings on mount
   useEffect(() => {
@@ -54,28 +148,6 @@ export default function CheckoutPage() {
     const end = new Date(settings.orderOffEnd);
     setShowOffModal(now >= start && now <= end);
   }, [settings]);
-
-  // Discount removed
-  const discount = 0;
-  const finalTotal = totalPrice;
-  const payableTotal = Math.round(finalTotal);
-
-  // Delivery date based on cutoff
-  const getDeliveryDate = (): string => {
-    if (!settings) return '';
-    const now = new Date();
-    const cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate(), settings.dailyCutoffHour, settings.dailyCutoffMinute, 0, 0);
-    const isAfterCutoff = now > cutoff;
-    const target = isAfterCutoff ? new Date(now.getTime() + 86400000) : now; // +1 day only after cutoff
-    return target.toLocaleDateString('bn-BD', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-  };
-
-  const deliveryDate = getDeliveryDate();
 
   const handlePlaceOrder = async () => {
     setIsPlacingOrder(true);
@@ -131,31 +203,13 @@ export default function CheckoutPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 md:pb-8 mb-20">
-      <h1 className="text-3xl font-bold text-gray-800 mb-6">Checkout</h1>
+      <h1 className="text-2xl md:text-3xl font-bold text-gray-800 mb-4 md:mb-6">Checkout</h1>
 
       {/* Mobile Order Summary – without the Place Order button */}
       <div className="block md:hidden mb-6">
-        <div className="bg-white rounded-xl shadow-md p-6">
-          <h2 className="text-xl font-semibold text-gray-800 mb-4">Order Summary</h2>
-          <div className="grid grid-cols-2 font-medium text-gray-500 text-sm pb-2 border-b border-gray-200 mb-2">
-            <div>Item</div>
-            <div className="text-right">Amount</div>
-          </div>
-          <div className="space-y-2">
-            <div className="grid grid-cols-2">
-              <span className="text-gray-600">Subtotal</span>
-              <span className="text-right font-medium text-gray-800">৳{totalPrice.toFixed(2)}</span>
-            </div>
-            <div className="grid grid-cols-2 font-semibold border-t border-gray-200 pt-2">
-              <span>Total</span>
-              <span className="text-right text-[#0F9D8F]">৳{payableTotal}</span>
-            </div>
-          </div>
-
-          <div className="mt-6">
-            <p className="text-sm text-gray-500">Estimated delivery date:</p>
-            <p className="text-lg font-semibold text-[#0F9D8F]">{deliveryDate}</p>
-          </div>
+        <div className="bg-white rounded-xl shadow-md p-4">
+          <h2 className="text-lg font-semibold text-gray-800 mb-3">Order Summary</h2>
+          <Summary subtotal={totalPrice} p={preview} />
           {/* Place Order button removed from here – now fixed at the bottom */}
         </div>
       </div>
@@ -187,33 +241,8 @@ export default function CheckoutPage() {
         <div className="hidden md:block md:col-span-1">
           <div className="bg-white rounded-xl shadow-md p-6 sticky top-24">
             <h2 className="text-xl font-semibold text-gray-800 mb-4">Order Summary</h2>
-            <div className="grid grid-cols-2 font-medium text-gray-500 text-sm pb-2 border-b border-gray-200 mb-2">
-              <div>Item</div>
-              <div className="text-right">Amount</div>
-            </div>
-            <div className="space-y-2">
-              <div className="grid grid-cols-2">
-                <span className="text-gray-600">Subtotal</span>
-                <span className="text-right font-medium text-gray-800">৳{totalPrice.toFixed(2)}</span>
-              </div>
-              <div className="grid grid-cols-2 font-semibold border-t border-gray-200 pt-2">
-                <span>Total</span>
-                <span className="text-right text-[#0F9D8F]">৳{finalTotal.toFixed(2)}</span>
-              </div>
-              <div className="grid grid-cols-2">
-                <span className="text-gray-600">Shipping</span>
-                <span className="text-right font-medium text-green-600">Free</span>
-              </div>
-              <div className="grid grid-cols-2 text-gray-800">
-                <span>Payable Total</span>
-                <span className="text-right font-bold text-[#0F9D8F]">৳{payableTotal}</span>
-              </div>
-            </div>
-
-            <div className="mt-6 mb-6">
-              <p className="text-sm text-gray-500">Estimated delivery date:</p>
-              <p className="text-lg font-semibold text-[#0F9D8F]">{deliveryDate}</p>
-            </div>
+            <Summary subtotal={totalPrice} p={preview} />
+            <div className="mb-5" />
             <button
               onClick={handlePlaceOrder}
               disabled={isPlacingOrder || showOffModal}

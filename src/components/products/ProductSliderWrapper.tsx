@@ -14,13 +14,15 @@ export default function ProductSliderWrapper({ products }: ProductSliderWrapperP
   return (
     <Swiper
       slidesPerView="auto"
-      spaceBetween={20}
+      spaceBetween={10}
+      breakpoints={{ 640: { spaceBetween: 16 } }}
       pagination={{ clickable: true }}
       modules={[Pagination]}
-      className="!pb-10"
+      className="!pb-7"
     >
       {products.map((product) => (
-        <SwiperSlide key={product.id} className="!w-64">
+        // phones: 2 whole cards and about a third of the next one
+        <SwiperSlide key={product.id} className="!h-auto !w-[calc((100%-1.25rem)/2.35)] sm:!w-52 lg:!w-56">
           <ProductCard product={product} />
         </SwiperSlide>
       ))}

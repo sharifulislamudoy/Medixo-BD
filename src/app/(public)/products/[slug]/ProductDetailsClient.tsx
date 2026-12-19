@@ -89,11 +89,8 @@ export default function ProductDetailsClient({ product }: Props) {
             </div>
             <div className="space-y-3 mb-6">
               <p><span className="font-medium text-black">Category:</span> <span className="font-medium text-gray-500">{product.category.replace(/_/g, ' ')}</span></p>
-              <p><span className="font-medium text-black">Availability:</span>
-                <span className={`ml-2 ${product.availability ? 'text-green-600' : 'text-red-500'}`}>
-                  {product.availability ? 'In Stock' : 'Out of Stock'}
-                </span>
-              </p>
+              {/* "In stock" is not shown: we supply on order. Only say so when it cannot be ordered now. */}
+              {!product.availability && <p className="font-medium text-red-500">Not available right now</p>}
             </div>
             <div className={isMobile ? "hidden" : "block"}>
               <AddToCartButton product={product} autoFocusQuantity={focusQuantity && !isMobile} />

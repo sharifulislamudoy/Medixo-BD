@@ -92,8 +92,8 @@ async function SimilarProducts({ genericId, currentSlug }: { genericId: string; 
   const sorted = withDiscount.sort((a, b) => b.discount - a.discount);
 
   return (
-    <section className="mt-12">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Similar Products</h2>
+    <section className="mt-6 md:mt-12">
+      <h2 className="text-lg md:text-2xl font-bold text-gray-800 mb-2 md:mb-6">Similar Products</h2>
       <ProductSliderWrapper products={sorted} />
     </section>
   );
@@ -111,8 +111,8 @@ async function SuggestedProducts({ brandId, genericId, currentSlug }: { brandId:
   const sorted = withDiscount.sort((a, b) => b.discount - a.discount);
 
   return (
-    <section className="mt-12">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Suggested Products</h2>
+    <section className="mt-6 md:mt-12">
+      <h2 className="text-lg md:text-2xl font-bold text-gray-800 mb-2 md:mb-6">Suggested Products</h2>
       <ProductSliderWrapper products={sorted} />
     </section>
   );
@@ -179,8 +179,8 @@ function ProductDetailsSkeleton() {
 
 function SliderSkeleton({ title }: { title: string }) {
   return (
-    <section className="mt-12">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">{title}</h2>
+    <section className="mt-6 md:mt-12">
+      <h2 className="text-lg md:text-2xl font-bold text-gray-800 mb-2 md:mb-6">{title}</h2>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="bg-white rounded-lg shadow-md overflow-hidden animate-pulse">

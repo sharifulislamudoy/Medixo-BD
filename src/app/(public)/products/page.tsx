@@ -176,22 +176,7 @@ export default function ProductsPage() {
       <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-24" /></td>
       <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-24" /></td>
       <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-20" /></td>
-      <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-16" /></td>
       <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-12" /></td>
-    </tr>
-  );
-
-  const SkeletonTableMobileRow = () => (
-    <tr className="animate-pulse">
-      <td className="px-4 py-4"><div className="w-12 h-12 bg-gray-200 rounded" /></td>
-      <td className="px-4 py-4">
-        <div className="space-y-2">
-          <div className="h-4 bg-gray-200 rounded w-32" />
-          <div className="h-3 bg-gray-200 rounded w-24" />
-          <div className="h-3 bg-gray-200 rounded w-16" />
-        </div>
-      </td>
-      <td className="px-4 py-4"><div className="h-8 w-8 bg-gray-200 rounded" /></td>
     </tr>
   );
 
@@ -281,10 +266,10 @@ export default function ProductsPage() {
                     >
                       <div className="flex md:flex-col">
                         <div
-                          className="relative h-40 w-1/3 md:w-full"
+                          className="relative h-40 w-1/3 md:w-full bg-white"
                           onClick={(e) => handleImageClick(e, product.image)}
                         >
-                          <Image src={product.image} unoptimized={isExternalImage(product.image)} alt={product.name} fill className="object-cover" onError={() => reportBrokenImage(product.id)} />
+                          <Image src={product.image} unoptimized={isExternalImage(product.image)} alt={product.name} fill sizes="(max-width: 768px) 34vw, 300px" className="object-contain p-1" onError={() => reportBrokenImage(product.id)} />
                           {discount > 0 && (
                             <div className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">
                               {discount}% OFF
@@ -329,9 +314,7 @@ export default function ProductsPage() {
                           {product.brand?.name && (
                             <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">{product.brand.name}</p>
                           )}
-                          <span className={`text-sm ${product.availability ? 'text-green-600' : 'text-red-500'}`}>
-                            {product.availability ? 'In Stock' : 'Out of Stock'}
-                          </span>
+                          {!product.availability && <span className="text-sm text-red-500">Not available right now</span>}
                           <div className="flex items-center justify-between mt-3 md:mt-1">
                             <div className="flex items-center gap-2">
                               <span className="text-xl font-bold text-[#0F9D8F]">৳{product.sellPrice}</span>
@@ -406,7 +389,6 @@ export default function ProductsPage() {
                     <th className="px-6 py-3 text-left text-sm font-medium text-gray-500">Generic</th>
                     <th className="px-6 py-3 text-left text-sm font-medium text-gray-500">Brand</th>
                     <th className="px-6 py-3 text-left text-sm font-medium text-gray-500">Price</th>
-                    <th className="px-6 py-3 text-left text-sm font-medium text-gray-500">Availability</th>
                     <th className="px-6 py-3 text-left text-sm font-medium text-gray-500">Actions</th>
                   </tr>
                 </thead>
@@ -440,7 +422,8 @@ export default function ProductsPage() {
                                   src={product.image} unoptimized={isExternalImage(product.image)}
                                   alt={product.name}
                                   fill
-                                  className="object-cover rounded"
+                                  sizes="48px"
+                                  className="object-contain rounded"
                                   onError={() => reportBrokenImage(product.id)}
                                 />
                                 {discount > 0 && (
@@ -496,12 +479,6 @@ export default function ProductsPage() {
                                 )}
                               </div>
                             </td>
-                            {/* Availability */}
-                            <td className="px-6 py-4 text-sm">
-                              <span className={product.availability ? 'text-green-600' : 'text-red-500'}>
-                                {product.availability ? 'In Stock' : 'Out of Stock'}
-                              </span>
-                            </td>
                             {/* Actions */}
                             <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                               {isAdding ? (
@@ -554,147 +531,84 @@ export default function ProductsPage() {
               )}
             </div>
 
-            {/* Mobile Table */}
-            <div className="block md:hidden bg-white rounded-xl shadow overflow-hidden">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Image</th>
-                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Product Info</th>
-                    <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {isLoading ? (
-                    Array.from({ length: 5 }).map((_, i) => <SkeletonTableMobileRow key={i} />)
-                  ) : (
-                    <AnimatePresence>
-                      {visible.map((product, i) => {
-                        const discount = calculateDiscount(product.mrp, product.sellPrice);
-                        const isAdding = addingProductId === product.id;
-
-                        return (
-                          <motion.tr
-                            key={product.id}
-                            custom={i}
-                            variants={rowVariants}
-                            initial="hidden"
-                            animate="visible"
-                            exit={{ opacity: 0, scale: 0.9 }}
-                            className="hover:bg-gray-50 cursor-pointer"
-                            onClick={() => router.push(`/products/${product.slug}`)}
+            {/* Mobile list: picture | info (price and Add on the same line) — as short as possible */}
+            <div className="block md:hidden bg-white rounded-xl shadow divide-y divide-gray-100 overflow-hidden">
+              {isLoading
+                ? Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="flex gap-3 p-2.5 animate-pulse">
+                      <div className="h-16 w-16 shrink-0 rounded-lg bg-gray-200" />
+                      <div className="flex-1 space-y-2 py-1">
+                        <div className="h-3.5 w-3/4 rounded bg-gray-200" />
+                        <div className="h-3 w-1/2 rounded bg-gray-200" />
+                        <div className="h-6 w-full rounded bg-gray-100" />
+                      </div>
+                    </div>
+                  ))
+                : visible.map((product) => {
+                    const discount = calculateDiscount(product.mrp, product.sellPrice);
+                    const isAdding = addingProductId === product.id;
+                    return (
+                      <div key={product.id} className="flex gap-3 p-2.5 active:bg-gray-50" onClick={() => router.push(`/products/${product.slug}`)}>
+                        <div className="relative h-16 w-16 shrink-0 rounded-lg border border-gray-100 bg-white cursor-zoom-in" onClick={(e) => { e.stopPropagation(); handleImageClick(e, product.image); }}>
+                          <Image src={product.image} unoptimized={isExternalImage(product.image)} alt={product.name} fill sizes="64px" className="object-contain rounded-lg p-0.5" onError={() => reportBrokenImage(product.id)} />
+                          {discount > 0 && (
+                            <span className="absolute -top-1.5 -left-1.5 bg-red-500 text-white text-[10px] font-semibold px-1 rounded-full">{discount}%</span>
+                          )}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              isFavourite(product.id) ? removeFavourite(product.id) : addFavourite(product);
+                            }}
+                            className="absolute -bottom-1.5 -right-1.5 rounded-full bg-white p-1 shadow"
+                            aria-label="Favourite"
                           >
-                            {/* Image */}
-                            <td className="px-4 py-4" onClick={(e) => e.stopPropagation()}>
-                              <div
-                                className="relative w-12 h-12 rounded cursor-zoom-in"
-                                onClick={(e) => handleImageClick(e, product.image)}
+                            <svg xmlns="http://www.w3.org/2000/svg" fill={isFavourite(product.id) ? "currentColor" : "none"} viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className={`w-3.5 h-3.5 ${isFavourite(product.id) ? 'text-red-500' : 'text-gray-500'}`}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                            </svg>
+                          </button>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-medium text-gray-800 line-clamp-1">{product.name}</div>
+                          <div className="text-xs text-gray-500 line-clamp-1">
+                            {product.generic?.name && <span className="text-[#0F9D8F]">{product.generic.name}</span>}
+                            {product.generic?.name && product.brand?.name && " · "}
+                            {product.brand?.name}
+                          </div>
+                          {!product.availability && <div className="text-[11px] text-red-500">Not available right now</div>}
+                          <div className="mt-1 flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="text-sm font-bold text-[#0F9D8F]">৳{product.sellPrice}</span>
+                              {product.mrp > product.sellPrice && <span className="text-[11px] text-gray-400 line-through">৳{product.mrp}</span>}
+                            </div>
+                            {isAdding ? (
+                              <div className="flex items-center gap-0.5 bg-gray-100 rounded-lg">
+                                <button onClick={() => setTempQuantity(prev => Math.max(prev - 1, 1))} className="p-1 text-gray-600" disabled={tempQuantity <= 1}>
+                                  <Minus size={15} />
+                                </button>
+                                <span className="w-7 text-center text-sm text-black font-medium">{tempQuantity}</span>
+                                <button onClick={() => setTempQuantity(prev => prev + 1)} className="p-1 text-gray-600">
+                                  <Plus size={15} />
+                                </button>
+                                <button onClick={() => handleConfirmAdd(product)} className="p-1 bg-[#0F9D8F] text-white rounded-md">
+                                  <Check size={15} />
+                                </button>
+                                <button onClick={handleCancelAdd} className="p-1 text-gray-500">
+                                  <X size={15} />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                onClick={(e) => handleAddToCartNavigation(product, e)}
+                                className="flex shrink-0 items-center gap-1 bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white px-3 py-1 rounded-lg text-xs font-medium"
                               >
-                                <Image
-                                  src={product.image} unoptimized={isExternalImage(product.image)}
-                                  alt={product.name}
-                                  fill
-                                  className="object-cover rounded"
-                                  onError={() => reportBrokenImage(product.id)}
-                                />
-                                {discount > 0 && (
-                                  <span className="absolute -top-1 -left-1 bg-red-500 text-white text-[10px] px-1 rounded-full">
-                                    {discount}%
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                            {/* Product Info */}
-                            <td className="px-4 py-4">
-                              <div className="space-y-1">
-                                <div className="font-medium text-gray-800 text-sm line-clamp-1">{product.name}</div>
-                                {product.generic?.name && (
-                                  <div className="text-xs text-[#0F9D8F]">{product.generic.name}</div>
-                                )}
-                                {product.brand?.name && (
-                                  <div className="text-xs text-gray-500">{product.brand.name}</div>
-                                )}
-                                <div className="flex items-center gap-2">
-                                  <span className="text-sm font-bold text-[#0F9D8F]">৳{product.sellPrice}</span>
-                                  {product.mrp > product.sellPrice && (
-                                    <span className="text-xs text-gray-400 line-through">৳{product.mrp}</span>
-                                  )}
-                                </div>
-                                <span className={`text-xs ${product.availability ? 'text-green-600' : 'text-red-500'}`}>
-                                  {product.availability ? 'In Stock' : 'Out of Stock'}
-                                </span>
-                                {/* favourite icon */}
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    isFavourite(product.id) ? removeFavourite(product.id) : addFavourite(product);
-                                  }}
-                                  className="block mt-1"
-                                >
-                                  <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    fill={isFavourite(product.id) ? "currentColor" : "none"}
-                                    viewBox="0 0 24 24"
-                                    strokeWidth={1.5}
-                                    stroke="currentColor"
-                                    className={`w-4 h-4 ${isFavourite(product.id) ? 'text-red-500' : 'text-gray-400'}`}
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
-                                    />
-                                  </svg>
-                                </button>
-                              </div>
-                            </td>
-                            {/* Actions */}
-                            <td className="px-4 py-4" onClick={(e) => e.stopPropagation()}>
-                              {isAdding ? (
-                                <div className="flex items-center gap-1 bg-gray-100 rounded-lg w-fit">
-                                  <button
-                                    onClick={() => setTempQuantity(prev => Math.max(prev - 1, 1))}
-                                    className="p-1 text-gray-600 hover:text-[#0F9D8F]"
-                                    disabled={tempQuantity <= 1}
-                                  >
-                                    <Minus size={16} />
-                                  </button>
-                                  <span className="w-8 text-center text-black font-medium">{tempQuantity}</span>
-                                  <button
-                                    onClick={() => setTempQuantity(prev => prev + 1)}
-                                    className="p-1 text-gray-600 hover:text-[#0F9D8F]"
-                                  >
-                                    <Plus size={16} />
-                                  </button>
-                                  <button
-                                    onClick={() => handleConfirmAdd(product)}
-                                    className="p-1 bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white rounded-r-lg hover:opacity-90"
-                                  >
-                                    <Check size={16} />
-                                  </button>
-                                  <button
-                                    onClick={handleCancelAdd}
-                                    className="p-1 text-gray-500 hover:text-gray-700"
-                                  >
-                                    <X size={16} />
-                                  </button>
-                                </div>
-                              ) : (
-                                <button
-                                  onClick={(e) => handleAddToCartNavigation(product, e)}
-                                  className="flex items-center gap-1 bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white px-3 py-1.5 rounded-lg hover:opacity-90 text-sm"
-                                >
-                                  <ShoppingCart size={16} /> Add
-                                </button>
-                              )}
-                            </td>
-                          </motion.tr>
-                        );
-                      })}
-                    </AnimatePresence>
-                  )}
-                </tbody>
-              </table>
+                                <ShoppingCart size={14} /> Add to cart
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
               {!isLoading && filtered.length === 0 && (
                 <div className="text-center py-12 text-gray-500">No products found.</div>
               )}

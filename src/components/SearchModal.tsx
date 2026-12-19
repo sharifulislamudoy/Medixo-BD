@@ -1,6 +1,6 @@
 "use client";
 // Search window: pick a company (type to find it) and / or type a product name, side by side.
-// It covers the whole page below the navbar (the navbar stays visible).
+// Full screen from the very top: it covers the navbar and its search bar. Only the phone's bottom bar stays.
 // With a company chosen, only that company's products are shown, so the customer finds things faster.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -28,7 +28,6 @@ export default function SearchModal({ open, onClose, initialCompany = "", initia
   const [listOpen, setListOpen] = useState(false);
   const [q, setQ] = useState(initialQuery);
   const nameRef = useRef<HTMLInputElement>(null);
-  const [top, setTop] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -36,8 +35,6 @@ export default function SearchModal({ open, onClose, initialCompany = "", initia
     setQ(initialQuery);
     setCompanyText("");
     setListOpen(false);
-    // start right under the navbar (its height changes between phone and desktop)
-    setTop(Math.max(0, document.querySelector("nav")?.getBoundingClientRect().bottom ?? 0));
     loadBrands().then(setBrands);
     loadProducts().then(setProducts);
     const t = setTimeout(() => nameRef.current?.focus(), 150);
@@ -89,17 +86,16 @@ export default function SearchModal({ open, onClose, initialCompany = "", initia
     <AnimatePresence>
       {open && (
         <motion.div
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={{ duration: 0.18 }}
-          style={{ top }}
-          className="fixed inset-x-0 bottom-0 z-40 overflow-y-auto border-t border-gray-100 bg-white pb-24 md:pb-10"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
+          className="fixed inset-0 z-[60] overflow-y-auto bg-white pb-24 md:pb-10"
         >
-          <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="mb-4 flex items-center justify-between">
+          <div className="mx-auto max-w-5xl px-4 pt-3 pb-6 sm:px-6 md:pt-6 lg:px-8">
+            <div className="mb-3 flex items-center justify-between">
               <h2 className="text-xl font-semibold text-gray-800">Search medicines</h2>
-              <button onClick={onClose} className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-100" aria-label="Close search">
+              <button onClick={onClose} className="-mr-2 flex items-center gap-1 rounded-full px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-100" aria-label="Close search">
                 <X className="h-5 w-5" /> <span className="hidden sm:inline">Close</span>
               </button>
             </div>

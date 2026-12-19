@@ -12,7 +12,7 @@ type Invoice = {
   customer: { shop: string | null; name: string; phone: string; address: string; area: string | null; route: string | null };
   deliveryMan: { name: string; phone: string } | null;
   lines: { name: string; generic: string | null; mrp: number; qty: number; value: number; discount: number; net: number }[];
-  totals: { qty: number; value: number; discount: number; subTotal: number; offerPercent: number; bonusPercent: number; special: number; payable: number };
+  totals: { qty: number; value: number; discount: number; subTotal: number; offerPercent: number; bonusPercent: number; special: number; round: number; payable: number };
   previousDue: number;
 };
 
@@ -96,6 +96,7 @@ export default function OrderByInvoice({ params }: { params: Promise<{ invoiceNo
           <Row label="Discount" value={`− ${tk(t.discount)}`} />
           <Row label="Total" value={tk(t.subTotal)} strong />
           {t.special > 0 && <Row label={`Special discount${pct ? ` (${pct}%)` : ""}`} value={`− ${tk(t.special)}`} />}
+          {t.round !== 0 && <Row label="Round" value={`${t.round > 0 ? "+" : "−"} ${tk(Math.abs(t.round))}`} />}
           <div className="mt-1 flex justify-between border-t border-gray-300 pt-2 text-base font-bold">
             <span>Net payable</span>
             <span>{tk(t.payable)}</span>

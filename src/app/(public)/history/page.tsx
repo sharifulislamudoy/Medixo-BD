@@ -8,6 +8,7 @@ import { isExternalImage } from "@/lib/image-src";
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import MonthSummary from '@/components/MonthSummary';
+import MoneyStatement from '@/components/MoneyStatement';
 import type { MyDues } from '@/lib/account-stats';
 import { useCart } from '@/contexts/CartContext';
 import { RotateCcw } from 'lucide-react';
@@ -18,6 +19,8 @@ interface OrderSummary {
   orderDate: string;
   totalAmount: number;
   status: string;
+  /** why it was cancelled or changed, e.g. "Duplicate order" */
+  statusNote?: string | null;
 }
 
 interface OrderItem {
@@ -50,6 +53,7 @@ interface OrderDetails {
   totalAmount: number;
   originalTotal?: number | null;
   discountAmount?: number;
+  statusNote?: string | null;
   items: OrderItem[];
 }
 
@@ -263,6 +267,13 @@ export default function HistoryPage() {
     <div className="max-w-7xl mx-auto px-4 py-8 pb-28 md:pb-8">
       <h1 className="text-3xl font-bold mb-6 text-black">Order history</h1>
       <MonthSummary dues={dues} />
+      {/* every delivered invoice and payment (who took it, for which order), with the balance after each */}
+      <details className="mb-6 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+        <summary className="cursor-pointer select-none font-semibold text-gray-800">My statement (all invoices and payments)</summary>
+        <div className="mt-3">
+          <MoneyStatement url="/api/me/dues/ledger" />
+        </div>
+      </details>
       <h2 className="text-2xl font-bold mb-4 text-black">All orders</h2>
       {orders.length === 0 ? (
         <p className="text-gray-600">No orders yet.</p>
@@ -292,6 +303,9 @@ export default function HistoryPage() {
               >
                 {order.status}
               </p>
+              {order.statusNote && (
+                <p className={`mt-1 text-xs font-medium leading-snug ${order.status === 'CANCELLED' ? 'text-red-700' : 'text-amber-700'}`}>{order.statusNote}</p>
+              )}
               {(() => {
                 const d = dues?.orders.find((x) => x.id === order.id);
                 return d ? (
@@ -364,6 +378,11 @@ export default function HistoryPage() {
                         'text-red-600'
                       }`}>{orderDetails.status}</span>
                     </p>
+                    {orderDetails.statusNote && (
+                      <p className={`mt-1 rounded-md px-2 py-1 text-sm font-medium ${orderDetails.status === 'CANCELLED' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`}>
+                        {orderDetails.statusNote}
+                      </p>
+                    )}
                     <p><span className="font-semibold text-black">Payment:</span> <span className='text-gray-600'>{orderDetails.paymentMethod} ({orderDetails.paymentStatus})</span></p>
                   </div>
 

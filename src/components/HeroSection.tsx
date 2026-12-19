@@ -33,7 +33,7 @@ export default function HeroSection() {
     return () => controller.abort();
   }, []);
 
-  if (ads === null) return <div aria-hidden className="aspect-[3/1] w-full animate-pulse bg-slate-100" />;
+  if (ads === null) return <div aria-hidden className="aspect-[2.7/1] w-full animate-pulse bg-slate-100 md:aspect-[3/1]" />;
   if (ads.length === 0) return null;
 
   const multiple = ads.length > 1;
@@ -44,16 +44,16 @@ export default function HeroSection() {
         pagination={multiple && { clickable: true }}
         autoplay={multiple && { delay: 5000 }}
         loop={multiple}
-        className="w-full [&_.swiper-pagination]:static! [&_.swiper-pagination]:py-1"
+        className="w-full [&_.swiper-pagination]:static! [&_.swiper-pagination]:py-0.5 [&_.swiper-pagination]:leading-none"
       >
         {ads.map((ad, index) => {
           const href = ad.category === "ANNOUNCEMENT"
             ? `/advertisement/${ad.slug}`
             : ad.hyperlink;
           const artwork = (
-            <div className="relative aspect-[3/1] w-full bg-slate-50">
+            <div className="relative aspect-[2.7/1] w-full bg-slate-50 md:aspect-[3/1]">
               <Image src={ad.imageUrl} unoptimized={isExternalImage(ad.imageUrl)} alt={ad.title} fill sizes="100vw"
-                priority={index === 0} className="object-contain object-center" />
+                priority={index === 0} className="object-cover object-center md:object-contain" />
             </div>
           );
           return (

@@ -23,8 +23,7 @@ import {
   LogOut,
   User,
   Search,
-  Menu,
-  X,
+  Megaphone,
   Download,
   XCircle,
   Target,
@@ -37,7 +36,6 @@ import {
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -64,31 +62,18 @@ export default function Navbar() {
   const dropdownNavItems = [
     { name: "Order history", href: "/history", icon: History },
     { name: "My tier & ranking", href: "/leaderboard", icon: Trophy },
+    { name: "Offers & announcements", href: "/advertisement", icon: Megaphone },
   ];
   const mobileDropdownItems = [
     { name: "Buy again", href: "/reorder", icon: RotateCcw },
     { name: "My tier & ranking", href: "/leaderboard", icon: Trophy },
+    { name: "Offers & announcements", href: "/advertisement", icon: Megaphone },
   ];
   const desktopNavItems = [
     { name: "Products", href: "/products", activeWhen: "/products" },
     // Smart reorder: what this shop buys regularly
     ...(isLoggedIn ? [{ name: "Buy again", href: "/reorder", activeWhen: "/reorder" }] : []),
   ];
-
-  const getMobileMenuItems = () => {
-    if (!isLoggedIn) {
-      return [
-        { name: "Home", href: "/", activeWhen: "/" },
-        { name: "Products", href: "/products", activeWhen: "/products" },
-      ];
-    }
-    // the bottom bar already has Home, Products, Bag, Favourite and History
-    return [
-      { name: "Buy again", href: "/reorder", activeWhen: "/reorder" },
-      { name: "My tier & ranking", href: "/leaderboard", activeWhen: "/leaderboard" },
-      { name: "Offers & announcements", href: "/advertisement", activeWhen: "/advertisement" },
-    ];
-  };
 
   const isActive = (path: string) => {
     if (path === "/") return pathname === "/";
@@ -148,7 +133,6 @@ export default function Navbar() {
     const handleResize = () => {
       const mobile = window.innerWidth < 768;
       setIsMobile(mobile);
-      if (!mobile) setIsMenuOpen(false);
     };
     const handleScroll = () => setIsScrolled(window.scrollY > 10);
     handleResize();
@@ -160,7 +144,6 @@ export default function Navbar() {
     };
   }, []);
 
-  const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
   const userInitial = session?.user?.name ? session.user.name.charAt(0).toUpperCase() : "U";
 
   return (
@@ -175,26 +158,18 @@ export default function Navbar() {
       >
         <div className="h-1 w-full bg-gradient-to-r from-[#156A98] via-[#0F9D8F] to-[#156A98]" />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex items-center justify-between gap-4">
-            {/* Left: Hamburger + Logo */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 md:py-3">
+          <div className="flex items-center justify-between gap-3">
+            {/* Left: Logo + name (mobile has no menu button: everything is in the profile menu and the bottom bar) */}
             <div className="flex items-center gap-2 flex-shrink-0">
-              <motion.button
-                whileTap={{ scale: 0.9 }}
-                onClick={toggleMenu}
-                className="md:hidden p-2 rounded-lg text-gray-600 hover:text-[#156A98] hover:bg-[#156A98]/10 focus:outline-none transition-all duration-200"
-                aria-label="Toggle menu"
-              >
-                {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-              </motion.button>
               <Link href="/" className="flex items-center gap-2 flex-shrink-0 group">
                 <div className="relative">
                   <Image
                     src="/Logo.png"
                     alt="Medixo Logo"
-                    width={120}
-                    height={40}
-                    className="h-10 w-auto transition-transform duration-300 group-hover:scale-105"
+                    width={96}
+                    height={32}
+                    className="h-8 md:h-10 w-auto transition-transform duration-300 group-hover:scale-105"
                     priority
                   />
                   <motion.div
@@ -204,7 +179,7 @@ export default function Navbar() {
                     className="absolute -top-1 -right-1 w-2 h-2 bg-[#0F9D8F] rounded-full"
                   />
                 </div>
-                <span className="text-xl font-bold bg-gradient-to-r from-[#156A98] to-[#0F9D8F] bg-clip-text text-transparent hidden sm:inline">
+                <span className="text-lg md:text-xl font-bold leading-none bg-gradient-to-r from-[#156A98] to-[#0F9D8F] bg-clip-text text-transparent">
                   Medixo
                 </span>
               </Link>
@@ -289,7 +264,7 @@ export default function Navbar() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -10, scale: 0.95 }}
                         transition={{ duration: 0.2 }}
-                        className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50"
+                        className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50"
                       >
                         <div className="px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-[#156A98]/5 to-[#0F9D8F]/5">
                           <p className="text-sm font-semibold text-gray-800 truncate">{session.user?.name}</p>
@@ -383,70 +358,22 @@ export default function Navbar() {
         </div>
 
         {/* Mobile Search Bar */}
-        <div className="block md:hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3">
+        <div className="block md:hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-2">
           <div className="flex justify-center">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="relative w-full text-left text-gray-400 border border-gray-200 rounded-full py-2 px-4 pl-10"
+              className="relative w-full text-left text-sm text-gray-400 border border-gray-200 rounded-full py-2 px-4 pl-10"
             >
               Search medicines or company…
-              <Search className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+              <Search className="absolute left-3 top-2 h-5 w-5 text-gray-400" />
             </button>
           </div>
         </div>
 
-        {/* Mobile Hamburger Menu */}
-        <AnimatePresence>
-          {isMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.3 }}
-              className="md:hidden overflow-hidden bg-white/95 backdrop-blur-md border-t border-gray-100"
-            >
-              <div className="px-4 py-4 space-y-2">
-                {getMobileMenuItems().map((item, index) => (
-                  <motion.div
-                    key={item.name}
-                    initial={{ x: -20, opacity: 0 }}
-                    animate={{ x: 0, opacity: 1 }}
-                    transition={{ delay: index * 0.1 }}
-                  >
-                    <Link
-                      href={item.href}
-                      className={`block font-medium transition py-2 px-3 rounded-lg ${
-                        isActive(item.activeWhen)
-                          ? "text-[#0F9D8F] bg-[#0F9D8F]/10"
-                          : "text-gray-700 hover:text-[#0F9D8F] hover:bg-[#0F9D8F]/5"
-                      }`}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      {item.name}
-                    </Link>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </motion.nav>
 
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
-
-      {/* Overlay for mobile menu */}
-      <AnimatePresence>
-        {isMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 md:hidden"
-            onClick={() => setIsMenuOpen(false)}
-          />
-        )}
-      </AnimatePresence>
 
       {/* iOS Installation Modal */}
       <AnimatePresence>
@@ -494,7 +421,7 @@ export default function Navbar() {
           initial={{ y: 100 }}
           animate={{ y: 0 }}
           transition={{ duration: 0.3 }}
-          className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg z-50 md:hidden"
+          className={`fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg md:hidden ${searchOpen ? "z-[61]" : "z-50"}`}
         >
           <div className="flex justify-around items-center py-1">
             {(<>
