@@ -5,8 +5,8 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell, CheckCircle2, Megaphone, RotateCcw, Star } from "lucide-react";
 import toast from "react-hot-toast";
-import type { Socket } from "socket.io-client";
 import { useSession } from "@/lib/session-client";
+import { useLive } from "@/lib/live";
 import { REVIEWED, openReview, type ReviewedDetail } from "@/lib/review-events";
 
 type Item = {
@@ -78,52 +78,18 @@ export default function NotificationBell() {
     };
   }, [isCustomer, load]);
 
-  // Live socket: every (re)connect asks for a fresh one-time ticket
-  useEffect(() => {
-    if (!isCustomer) return;
-    let socket: Socket | null = null;
-    let stopped = false;
-    (async () => {
-      try {
-        const first = await fetch("/api/realtime", { method: "POST" });
-        if (!first.ok || stopped) return; // live updates off: the timer still works
-        const { ticket, url } = await first.json();
-        const { io } = await import("socket.io-client");
-        if (stopped) return;
-        let nextTicket: string | null = ticket;
-        socket = io(url, {
-          transports: ["websocket", "polling"],
-          reconnectionDelayMax: 30_000,
-          auth: (cb) => {
-            if (nextTicket) {
-              cb({ ticket: nextTicket });
-              nextTicket = null;
-              return;
-            }
-            fetch("/api/realtime", { method: "POST" })
-              .then((r) => (r.ok ? r.json() : {}))
-              .then((d: { ticket?: string }) => cb({ ticket: d.ticket }))
-              .catch(() => cb({}));
-          },
-        });
-        socket.on("notification", (n: Item) => {
-          if (seen.current?.has(n.id)) return;
-          (seen.current ??= new Set()).add(n.id);
-          setItems((list) => [n, ...list.filter((x) => x.id !== n.id)].slice(0, 20));
-          setUnread((u) => u + 1);
-          announce(n);
-        });
-        // After a lost connection, catch up on anything sent meanwhile
-        socket.io.on("reconnect", () => load());
-      } catch {
-        /* live updates off: the timer still works */
-      }
-    })();
-    return () => {
-      stopped = true;
-      socket?.disconnect();
-    };
-  }, [isCustomer, announce, load]);
+  // Live updates (Cloudflare realtime worker): a new message arrives at once; after a lost
+  // connection, catch up on anything sent meanwhile. Without it the timer above still works.
+  useLive(isCustomer ? "/api/realtime" : null, (event, data) => {
+    if (event === "connected") return void load();
+    if (event !== "notification") return;
+    const n = data as Item;
+    if (seen.current?.has(n.id)) return;
+    (seen.current ??= new Set()).add(n.id);
+    setItems((list) => [n, ...list.filter((x) => x.id !== n.id)].slice(0, 20));
+    setUnread((u) => u + 1);
+    announce(n);
+  });
 
   // The popup was answered: show the stars here
   useEffect(() => {

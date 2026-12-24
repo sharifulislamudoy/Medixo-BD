@@ -12,7 +12,7 @@ type Invoice = {
   customer: { shop: string | null; name: string; phone: string; address: string; area: string | null; route: string | null };
   deliveryMan: { name: string; phone: string } | null;
   lines: { name: string; generic: string | null; mrp: number; qty: number; value: number; discount: number; net: number }[];
-  totals: { qty: number; value: number; discount: number; subTotal: number; offerPercent: number; bonusPercent: number; special: number; round: number; payable: number };
+  totals: { qty: number; value: number; discount: number; subTotal: number; offerPercent: number; offerDiscount?: number; bonusPercent: number; bonusDiscount?: number; personalPercent?: number; personalDiscount?: number; personalOn?: number; special: number; round: number; payable: number };
   previousDue: number;
 };
 
@@ -95,7 +95,16 @@ export default function OrderByInvoice({ params }: { params: Promise<{ invoiceNo
           <Row label="Total value (MRP)" value={tk(t.value)} />
           <Row label="Discount" value={`− ${tk(t.discount)}`} />
           <Row label="Total" value={tk(t.subTotal)} strong />
-          {t.special > 0 && <Row label={`Special discount${pct ? ` (${pct}%)` : ""}`} value={`− ${tk(t.special)}`} />}
+          {/* order offer → personal offer on what is left → monthly offer */}
+          {(t.offerDiscount ?? 0) > 0 && <Row label={`Order discount (${t.offerPercent}%)`} value={`− ${tk(t.offerDiscount ?? 0)}`} />}
+          {(t.personalDiscount ?? 0) > 0 && (
+            <Row
+              label={`Your special offer (${t.personalPercent}%${(t.offerDiscount ?? 0) > 0 && t.personalOn ? ` of ${tk(t.personalOn)}` : ""})`}
+              value={`− ${tk(t.personalDiscount ?? 0)}`}
+            />
+          )}
+          {(t.bonusDiscount ?? 0) > 0 && <Row label={`Monthly offer (${t.bonusPercent}%)`} value={`− ${tk(t.bonusDiscount ?? 0)}`} />}
+          {t.special > 0 && t.offerDiscount === undefined && <Row label={`Special discount${pct ? ` (${pct}%)` : ""}`} value={`− ${tk(t.special)}`} />}
           {t.round !== 0 && <Row label="Round" value={`${t.round > 0 ? "+" : "−"} ${tk(Math.abs(t.round))}`} />}
           <div className="mt-1 flex justify-between border-t border-gray-300 pt-2 text-base font-bold">
             <span>Net payable</span>

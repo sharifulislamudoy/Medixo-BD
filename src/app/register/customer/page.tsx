@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import ShopLocationPicker, { type PickedLocation } from "@/components/map/ShopLocationPicker";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 import PasswordRules, { isStrongPassword } from "@/components/PasswordRules";
+import PasswordInput from "@/components/PasswordInput";
 
 type DeliveryCode = {id:string; code:string};
 
@@ -22,6 +24,8 @@ export default function RegisterPage() {
     deliveryCodeId: "",
   });
 
+  // the shop's pin (optional, but it is what delivery men follow)
+  const [location, setLocation] = useState<PickedLocation | null>(null);
   const [codes,setCodes]=useState<DeliveryCode[]>([]);
   const [codeState,setCodeState]=useState<"loading"|"ready"|"error">("loading");
   const [attempt,setAttempt]=useState(0);
@@ -54,7 +58,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, location }),
       });
 
       const data = await res.json();
@@ -160,7 +164,7 @@ export default function RegisterPage() {
                   type="tel"
                   value={form.phone}
                   onChange={handleChange}
-                  placeholder="+1234567890"
+                  placeholder="01712345678 or +8801712345678"
                   className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F9D8F]/50 focus:border-[#0F9D8F] transition-all duration-200 text-black"
                   required
                 />
@@ -171,10 +175,10 @@ export default function RegisterPage() {
                 <label htmlFor="password" className="block text-sm font-medium text-gray-700">
                   Password
                 </label>
-                <input
+                <PasswordInput
                   id="password"
                   name="password"
-                  type="password"
+                  autoComplete="new-password"
                   value={form.password}
                   onChange={handleChange}
                   placeholder="••••••••"
@@ -219,7 +223,7 @@ export default function RegisterPage() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <label htmlFor="deliveryCodeId">Delivery code</label>
+                <label htmlFor="deliveryCodeId" className="block text-sm font-medium text-gray-700">Delivery code</label>
                 <select id="deliveryCodeId" name="deliveryCodeId" value={form.deliveryCodeId} onChange={handleChange}
                   disabled={codeState!=="ready" || codes.length===0} required className="w-full rounded-lg border p-3 text-black">
                   <option value="">Select delivery code</option>
@@ -228,6 +232,14 @@ export default function RegisterPage() {
                 {codeState==="loading" && <p>Loading delivery codes…</p>}
                 {codeState==="error" && <button type="button" onClick={()=>setAttempt(n=>n+1)}>Could not load codes. Retry</button>}
                 {codeState==="ready" && !codes.length && <p>Ask the admin to create a delivery code first.</p>}
+              </div>
+
+              {/* Shop location on the map */}
+              <div className="space-y-2 md:col-span-2">
+                <span className="block text-sm font-medium text-gray-700">
+                  Shop location on the map <span className="font-normal text-gray-400">(recommended)</span>
+                </span>
+                <ShopLocationPicker value={location} onChange={setLocation} />
               </div>
             </div>
 

@@ -1,6 +1,8 @@
 "use client";
+// Customer sign in: same look as the delivery app (green background, white card in the middle)
 import {FormEvent,useEffect,useState} from "react";
 import Link from "next/link";
+import PasswordInput from "@/components/PasswordInput";
 export default function Login(){
   const [error,setError]=useState(""); const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
@@ -22,14 +24,26 @@ export default function Login(){
       location.replace(next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/");
     }catch(e){setError(e instanceof Error?e.message:"Unable to connect");setBusy(false)}
   }
-  return <main className="grid min-h-screen place-items-center bg-slate-50 px-5"><form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 text-slate-900 shadow-sm">
-    <img src="/Logo.png" alt="Medixo" className="mb-7 h-12 w-auto"/>
-    <h1 className="mb-6 text-2xl font-bold">Customer sign in</h1>
-    <label className="mb-4 block">Phone number<input className="mt-1 block w-full rounded border p-3" name="phone" type="tel" autoComplete="username" required/></label>
-    <label className="mb-5 block">Password<input className="mt-1 block w-full rounded border p-3" name="password" type="password" autoComplete="current-password" required/></label>
-    {notice && !error && <p role="status" className="mb-3 rounded bg-amber-50 p-3 text-sm text-amber-800">{notice}</p>}
-    {error && <p role="alert" className="mb-3 text-red-700">{error}</p>}
-    <button disabled={busy} className="w-full rounded bg-teal-700 p-3 font-semibold text-white">{busy?"Signing in…":"Sign in"}</button>
-    <Link className="mt-5 block text-center text-teal-700 underline" href="/register/customer">Create a customer account</Link>
-  </form></main>
+  const field="block w-full rounded-xl border border-slate-200 p-3 text-base outline-none focus:border-[#0F9D8F] focus:ring-2 focus:ring-[#0F9D8F]/30";
+  return <main className="relative grid min-h-screen place-items-center overflow-hidden bg-gradient-to-br from-[#156A98] to-[#0F9D8F] px-5">
+    <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-white/10"/>
+    <div className="pointer-events-none absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-white/10"/>
+    <form onSubmit={submit} className="relative w-full max-w-sm rounded-3xl bg-white p-8 text-slate-900 shadow-2xl">
+      <div className="mb-6 flex items-center gap-3">
+        <img src="/Logo.png" alt="Medixo" className="h-12 w-auto"/>
+        <span className="leading-tight">
+          <span className="block bg-gradient-to-r from-[#156A98] to-[#0F9D8F] bg-clip-text text-2xl font-bold text-transparent">Medixo</span>
+          <span className="block text-xs font-medium uppercase tracking-wider text-slate-400">Medicine for your shop</span>
+        </span>
+      </div>
+      <h1 className="mb-1 text-xl font-bold">Sign in</h1>
+      <p className="mb-6 text-sm text-slate-500">Order, track deliveries and see your statement in one place.</p>
+      <label className="mb-4 block text-sm font-medium text-slate-700">Phone number<input className={`mt-1 ${field}`} name="phone" type="tel" placeholder="01712345678 or +8801712345678" inputMode="tel" autoComplete="username" required/></label>
+      <label className="mb-5 block text-sm font-medium text-slate-700">Password<div className="mt-1"><PasswordInput className={field} name="password" autoComplete="current-password" required/></div></label>
+      {notice && !error && <p role="status" className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{notice}</p>}
+      {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      <button disabled={busy} className="w-full rounded-xl bg-gradient-to-r from-[#156A98] to-[#0F9D8F] p-3.5 font-semibold text-white shadow-md disabled:opacity-60">{busy?"Signing in…":"Sign in"}</button>
+      <Link className="mt-5 block text-center text-sm font-medium text-[#156A98]" href="/register/customer">Create a customer account</Link>
+    </form>
+  </main>
 }

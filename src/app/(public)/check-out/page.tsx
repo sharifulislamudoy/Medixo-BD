@@ -14,6 +14,10 @@ import toast from 'react-hot-toast';
 type Preview = {
   subtotal: number;
   orderOffer: { percent: number; amount: number; personal: boolean } | null;
+  /** subtotal − order offer (older servers do not send it) */
+  afterOrderOffer?: number;
+  /** personal offer, taken on what is left after the order offer */
+  personalOffer?: { percent: number; amount: number; on: number } | null;
   monthlyOffer: { percent: number; amount: number } | null;
   extraDiscount: number;
   discount: number;
@@ -24,7 +28,7 @@ type Preview = {
 };
 const tk = (n: number) => `৳${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-/** Order summary: bag total → discounts → after discount → round → total */
+/** Order summary: bag total → order offer → personal offer (on what is left) → other discounts → after discount → round → total */
 function Summary({ subtotal, p }: { subtotal: number; p: Preview | null }) {
   const row = 'flex justify-between gap-3';
   return (
@@ -42,6 +46,20 @@ function Summary({ subtotal, p }: { subtotal: number; p: Preview | null }) {
               <span className="text-gray-600">{p.orderOffer.personal ? 'Your special offer' : 'Order discount'} ({p.orderOffer.percent}%)</span>
               <span className="font-medium text-emerald-700">− {tk(p.orderOffer.amount)}</span>
             </div>
+          )}
+          {p.personalOffer && (
+            <>
+              {p.orderOffer && (
+                <div className={row}>
+                  <span className="text-gray-500">After order discount</span>
+                  <span className="text-gray-700">{tk(p.afterOrderOffer ?? p.personalOffer.on)}</span>
+                </div>
+              )}
+              <div className={row}>
+                <span className="text-gray-600">Your special offer ({p.personalOffer.percent}%{p.orderOffer ? ' of what is left' : ''})</span>
+                <span className="font-medium text-emerald-700">− {tk(p.personalOffer.amount)}</span>
+              </div>
+            </>
           )}
           {p.monthlyOffer && (
             <div className={row}>

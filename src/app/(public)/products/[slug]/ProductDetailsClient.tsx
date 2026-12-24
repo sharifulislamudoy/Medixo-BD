@@ -7,7 +7,6 @@ import { isExternalImage } from "@/lib/image-src";
 import { useCart } from "@/contexts/CartContext";
 import AddToCartButton from "@/components/products/AddToCartButton";
 import FavouriteButton from "@/components/products/FavouriteButton";
-import CheaperElsewhere from "@/components/products/CheaperElsewhere";
 import { releaseQuantityKeyboard } from "@/lib/quantity-keyboard";
 
 interface ProductWithRelations {
@@ -95,10 +94,8 @@ export default function ProductDetailsClient({ product }: Props) {
             <div className={isMobile ? "hidden" : "block"}>
               <AddToCartButton product={product} autoFocusQuantity={focusQuantity && !isMobile} />
             </div>
-            {/* extra space on phones so the add-to-cart bar and bottom menu do not cover it */}
-            <div className="mt-4 mb-36 md:mb-0">
-              <CheaperElsewhere productId={product.id} mrp={product.mrp} />
-            </div>
+            {/* extra space on phones so the add-to-cart bar and bottom menu do not cover the page */}
+            <div className="mb-36 md:mb-0" />
           </div>
         </div>
       </div>
