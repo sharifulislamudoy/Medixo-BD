@@ -10,6 +10,7 @@ import PasswordRules, { isStrongPassword } from "@/components/PasswordRules";
 import PasswordInput from "@/components/PasswordInput";
 
 type DeliveryCode = {id:string; code:string};
+type Marketer = {id:string; name:string; phone:string};
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -22,6 +23,7 @@ export default function RegisterPage() {
     shopName: "",
     role: "SHOP_OWNER",
     deliveryCodeId: "",
+    marketerId: "",
   });
 
   // the shop's pin (optional, but it is what delivery men follow)
@@ -29,6 +31,14 @@ export default function RegisterPage() {
   const [codes,setCodes]=useState<DeliveryCode[]>([]);
   const [codeState,setCodeState]=useState<"loading"|"ready"|"error">("loading");
   const [attempt,setAttempt]=useState(0);
+  // who brought the shop in (optional; the field is hidden when there is nobody to choose)
+  const [marketers,setMarketers]=useState<Marketer[]>([]);
+  useEffect(()=>{
+    const abort=new AbortController();
+    fetch("/api/public/marketers",{signal:abort.signal,cache:"no-store"})
+      .then(r=>r.ok?r.json():[]).then(setMarketers).catch(()=>{});
+    return ()=>abort.abort();
+  },[]);
   const [isLoading,setIsLoading]=useState(false);
   useEffect(()=>{
     const abort=new AbortController();
@@ -233,6 +243,18 @@ export default function RegisterPage() {
                 {codeState==="error" && <button type="button" onClick={()=>setAttempt(n=>n+1)}>Could not load codes. Retry</button>}
                 {codeState==="ready" && !codes.length && <p>Ask the admin to create a delivery code first.</p>}
               </div>
+
+              {marketers.length>0 && (
+                <div className="space-y-2 md:col-span-2">
+                  <label htmlFor="marketerId" className="block text-sm font-medium text-gray-700">
+                    Marketing person <span className="font-normal text-gray-400">(if someone helped you sign up)</span>
+                  </label>
+                  <select id="marketerId" name="marketerId" value={form.marketerId} onChange={handleChange} className="w-full rounded-lg border p-3 text-black">
+                    <option value="">None</option>
+                    {marketers.map(m=><option key={m.id} value={m.id}>{m.name} · {m.phone}</option>)}
+                  </select>
+                </div>
+              )}
 
               {/* Shop location on the map */}
               <div className="space-y-2 md:col-span-2">
