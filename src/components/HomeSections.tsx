@@ -61,7 +61,7 @@ export default function HomeSections() {
   if (sections.length === 0) return null;
 
   return (
-    <div className="space-y-4 md:space-y-8 pb-8 mt-3 md:mt-6">
+    <div className="space-y-4 md:space-y-8">
       {sections.map(section => (
         <section key={section.id} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-lg md:text-2xl font-bold text-gray-800 mb-2 md:mb-4">{section.title}</h2>
