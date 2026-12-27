@@ -1,5 +1,5 @@
 "use client";
-// "3 items you usually buy are due" → Buy again. Shown only when something is due.
+// "3 items you usually buy are due" → purchased products on the home page. Shown only when something is due.
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { RotateCcw, X } from "lucide-react";
@@ -32,8 +32,8 @@ export default function ReorderNudge({ className = "" }: { className?: string })
         <b>Time to reorder:</b> {names.slice(0, 2).join(", ")}
         {names.length > 2 ? ` and ${names.length - 2} more` : ""}
       </p>
-      <Link href="/reorder" className="shrink-0 rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-600">
-        Buy again
+      <Link href="/#PURCHASED" className="shrink-0 rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-600">
+        See products
       </Link>
       <button
         onClick={() => {

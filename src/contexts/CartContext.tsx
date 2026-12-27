@@ -15,7 +15,7 @@ export interface CartItem {
 interface CartContextType {
   items: CartItem[];
   addItem: (product: any, quantity: number) => void;
-  /** add several at once with one message (Buy again / Order again) */
+  /** add several at once with one message (Order again) */
   addMany: (lines: { product: { id: string; name: string; image: string; sellPrice: number }; quantity: number }[]) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
