@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import ReorderNudge from "@/components/ReorderNudge";
 import MyOffersBanner from "@/components/MyOffersBanner";
@@ -15,7 +16,10 @@ import { useCart } from "@/contexts/CartContext";
 import { useFavourites } from "@/contexts/FavouritesContext";
 import ImageModal from "@/components/ui/ImageModal";
 import { categoryLabel } from "@/lib/categories";
-import { addToCartHref, openQuantityKeyboard } from "@/lib/quantity-keyboard";
+import { rememberProduct } from "@/lib/open-product";
+import { useApi } from "@/lib/use-api";
+import LoadFailed from "@/components/LoadFailed";
+import { openQuantityKeyboard } from "@/lib/quantity-keyboard";
 
 interface Product {
   id: string;
@@ -49,6 +53,26 @@ function UrlFilters({ onChange }: { onChange: (f: Filters) => void }) {
 
 const PAGE_SIZE = 48;
 
+const calculateDiscount = (mrp: number, sellPrice: number) => {
+  if (mrp <= 0) return 0;
+  return Math.round(((mrp - sellPrice) / mrp) * 100);
+};
+
+/** A real link, so Next.js gets the details page ready while the product is on screen */
+function ProductLink({ product }: { product: Product }) {
+  return (
+    <Link
+      href={`/products/${product.slug}`}
+      onClick={(e) => {
+        e.stopPropagation(); // the card around it opens the same page
+        rememberProduct(product);
+      }}
+    >
+      {product.name}
+    </Link>
+  );
+}
+
 function FilterChip({ label, onClear }: { label: string; onClear: () => void }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F9D8F]/10 py-1.5 pl-3 pr-1.5 font-medium text-[#0b7268]">
@@ -62,8 +86,8 @@ function FilterChip({ label, onClear }: { label: string; onClear: () => void }) 
 
 export default function ProductsPage() {
   const router = useRouter();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [filtered, setFiltered] = useState<Product[]>([]);
+  /** the filters in the address are known (they are read just after the page opens) */
+  const [urlRead, setUrlRead] = useState(false);
   const [search, setSearch] = useState("");
   const [company, setCompany] = useState("");
   const [category, setCategory] = useState("");
@@ -71,25 +95,12 @@ export default function ProductsPage() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [viewMode, setViewMode] = useState<ViewMode>("card");
-  const [isLoading, setIsLoading] = useState(true);
   const { addItem } = useCart();
   const { isFavourite, addFavourite, removeFavourite } = useFavourites();
 
   const [addingProductId, setAddingProductId] = useState<string | null>(null);
   const [tempQuantity, setTempQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-
-  useEffect(() => {
-    setIsLoading(true);
-    fetch("/api/products")
-      .then((res) => res.json())
-      .then((data) => {
-        setProducts(data);
-        setFiltered(data);
-        setIsLoading(false);
-      })
-      .catch(() => setIsLoading(false));
-  }, []);
 
   useEffect(() => {
     const saved = localStorage.getItem("productViewMode") as ViewMode | null;
@@ -102,21 +113,30 @@ export default function ProductsPage() {
     localStorage.setItem("productViewMode", viewMode);
   }, [viewMode]);
 
-  useEffect(() => {
-    const lower = search.toLowerCase();
-    setFiltered(
-      products.filter(
-        (p) =>
-          (!company || p.brand?.name === company) &&
-          (!category || p.category === category) &&
-          (!minDiscount || calculateDiscount(p.mrp, p.sellPrice) >= minDiscount) &&
-          (p.name.toLowerCase().includes(lower) ||
-            p.generic?.name.toLowerCase().includes(lower) ||
-            p.brand?.name.toLowerCase().includes(lower))
-      )
+  // The whole list (thousands of products) is needed for searching and filtering, but nobody waits for it:
+  // the first products are asked for separately and show while it loads.
+  const all = useApi<Product[]>("products");
+  const firstOnly = new URLSearchParams({ limit: String(PAGE_SIZE), ...(company && { company }), ...(category && { category }) });
+  const first = useApi<Product[]>(urlRead && !all.data && !minDiscount ? `products?${firstOnly}` : null);
+  // typing stays smooth: the list follows a moment later when the phone is busy
+  const query = useDeferredValue(search);
+  const products = all.data ?? (query || minDiscount ? undefined : first.data);
+  const isLoading = !products && !all.failed;
+
+  const filtered = useMemo(() => {
+    const lower = query.toLowerCase();
+    return (products ?? []).filter(
+      (p) =>
+        (!company || p.brand?.name === company) &&
+        (!category || p.category === category) &&
+        (!minDiscount || calculateDiscount(p.mrp, p.sellPrice) >= minDiscount) &&
+        (p.name.toLowerCase().includes(lower) ||
+          p.generic?.name.toLowerCase().includes(lower) ||
+          p.brand?.name.toLowerCase().includes(lower))
     );
-    setVisibleCount(PAGE_SIZE);
-  }, [search, company, category, minDiscount, products]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [query, company, category, minDiscount, products]);
+
+  useEffect(() => setVisibleCount(PAGE_SIZE), [query, company, category, minDiscount]);
 
   const clearFilter = (key: "company" | "category" | "discount") => {
     const p = new URLSearchParams(window.location.search);
@@ -145,12 +165,13 @@ export default function ProductsPage() {
   const handleAddToCartNavigation = (product: Product, e: React.MouseEvent) => {
     e.stopPropagation();
     openQuantityKeyboard(); // must run inside the tap so the phone opens the number keypad
-    router.push(addToCartHref(product.slug));
+    openProduct(product, true);
   };
 
-  const calculateDiscount = (mrp: number, sellPrice: number) => {
-    if (mrp <= 0) return 0;
-    return Math.round(((mrp - sellPrice) / mrp) * 100);
+  /** The details page shows what we already know about the product at once */
+  const openProduct = (product: Product, focusQuantity = false) => {
+    rememberProduct(product, focusQuantity);
+    router.push(`/products/${product.slug}`);
   };
 
   const handleImageClick = (e: React.MouseEvent, imageUrl: string) => {
@@ -165,7 +186,7 @@ export default function ProductsPage() {
     visible: (i: number) => ({
       opacity: 1,
       y: 0,
-      transition: { delay: (i % PAGE_SIZE) * 0.03, duration: 0.3 },
+      transition: { delay: Math.min(i % PAGE_SIZE, 6) * 0.02, duration: 0.2 },
     }),
   };
 
@@ -208,6 +229,7 @@ export default function ProductsPage() {
             setSearch(f.q);
             setCategory(f.category);
             setMinDiscount(f.discount);
+            setUrlRead(true);
           }}
         />
       </Suspense>
@@ -255,7 +277,7 @@ export default function ProductsPage() {
                 <X size={15} />
               </button>
             </span>
-            <span className="text-gray-500">{isLoading ? "" : `${filtered.length} product(s)`}</span>
+            <span className="text-gray-500">{all.data ? `${filtered.length} product(s)` : ""}</span>
             <button onClick={() => setSearchOpen(true)} className="text-[#156A98] underline">
               Change company
             </button>
@@ -266,9 +288,11 @@ export default function ProductsPage() {
           <div className="mb-5 -mt-2 flex flex-wrap items-center gap-2 text-sm">
             {category && <FilterChip label={categoryLabel(category)} onClear={() => clearFilter("category")} />}
             {minDiscount > 0 && <FilterChip label={`${minDiscount}% OFF or more`} onClear={() => clearFilter("discount")} />}
-            {!company && !isLoading && <span className="text-gray-500">{filtered.length} product(s)</span>}
+            {!company && all.data && <span className="text-gray-500">{filtered.length} product(s)</span>}
           </div>
         )}
+
+        {all.failed && !products && <LoadFailed onRetry={all.retry} />}
 
         {/* Products Display */}
         {viewMode === "card" && (
@@ -291,7 +315,7 @@ export default function ProductsPage() {
                       exit={{ opacity: 0, scale: 0.9 }}
                       layout
                       className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition cursor-pointer"
-                      onClick={() => router.push(`/products/${product.slug}`)}
+                      onClick={() => openProduct(product)}
                     >
                       <div className="flex md:flex-col">
                         <div
@@ -333,7 +357,7 @@ export default function ProductsPage() {
                         </div>
                         <div className="p-4 md:pb-1">
                           <h3 className="font-semibold text-lg text-gray-800 line-clamp-1">
-                            {product.name}
+                            <ProductLink product={product} />
                           </h3>
                           {product.generic?.name && (
                             <p className="text-sm font-medium text-[#0F9D8F] mt-1 line-clamp-1">
@@ -400,7 +424,7 @@ export default function ProductsPage() {
                 })}
               </AnimatePresence>
             )}
-            {!isLoading && filtered.length === 0 && (
+            {products && filtered.length === 0 && (
               <div className="col-span-full text-center py-12 text-gray-500">No products found.</div>
             )}
           </div>
@@ -439,7 +463,7 @@ export default function ProductsPage() {
                             animate="visible"
                             exit={{ opacity: 0, scale: 0.9 }}
                             className="hover:bg-gray-50 cursor-pointer"
-                            onClick={() => router.push(`/products/${product.slug}`)}
+                            onClick={() => openProduct(product)}
                           >
                             {/* Image */}
                             <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
@@ -465,7 +489,7 @@ export default function ProductsPage() {
                             {/* Name */}
                             <td className="px-6 py-4 text-sm font-medium text-gray-800">
                               <div className="flex items-center gap-2">
-                                <span className="line-clamp-1">{product.name}</span>
+                                <span className="line-clamp-1"><ProductLink product={product} /></span>
                                 {/* favourite icon */}
                                 <button
                                   onClick={(e) => {
@@ -555,7 +579,7 @@ export default function ProductsPage() {
                   )}
                 </tbody>
               </table>
-              {!isLoading && filtered.length === 0 && (
+              {products && filtered.length === 0 && (
                 <div className="text-center py-12 text-gray-500">No products found.</div>
               )}
             </div>
@@ -577,7 +601,7 @@ export default function ProductsPage() {
                     const discount = calculateDiscount(product.mrp, product.sellPrice);
                     const isAdding = addingProductId === product.id;
                     return (
-                      <div key={product.id} className="flex gap-3 p-2.5 active:bg-gray-50" onClick={() => router.push(`/products/${product.slug}`)}>
+                      <div key={product.id} className="flex gap-3 p-2.5 active:bg-gray-50" onClick={() => openProduct(product)}>
                         <div className="relative h-16 w-16 shrink-0 rounded-lg border border-gray-100 bg-white cursor-zoom-in" onClick={(e) => { e.stopPropagation(); handleImageClick(e, product.image); }}>
                           <Image src={product.image} unoptimized={isExternalImage(product.image)} alt={product.name} fill sizes="64px" className="object-contain rounded-lg p-0.5" onError={() => reportBrokenImage(product.id)} />
                           {discount > 0 && (
@@ -597,7 +621,7 @@ export default function ProductsPage() {
                           </button>
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-medium text-gray-800 line-clamp-1">{product.name}</div>
+                          <div className="text-sm font-medium text-gray-800 line-clamp-1"><ProductLink product={product} /></div>
                           <div className="text-xs text-gray-500 line-clamp-1">
                             {product.generic?.name && <span className="text-[#0F9D8F]">{product.generic.name}</span>}
                             {product.generic?.name && product.brand?.name && " · "}
@@ -638,7 +662,7 @@ export default function ProductsPage() {
                       </div>
                     );
                   })}
-              {!isLoading && filtered.length === 0 && (
+              {products && filtered.length === 0 && (
                 <div className="text-center py-12 text-gray-500">No products found.</div>
               )}
             </div>

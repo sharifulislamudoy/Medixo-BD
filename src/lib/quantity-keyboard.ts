@@ -31,6 +31,3 @@ export function releaseQuantityKeyboard() {
   if (typeof document === "undefined") return;
   document.getElementById(PRIMER_ID)?.remove();
 }
-
-/** "/products/abc?add=1" — the details page focuses the quantity box when it sees add=1 */
-export const addToCartHref = (slug: string) => `/products/${slug}?add=1`;

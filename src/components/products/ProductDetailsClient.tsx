@@ -4,49 +4,47 @@ import { useEffect, useState } from "react";
 import { reportBrokenImage } from "@/lib/report-broken-image";
 import Image from "next/image";
 import { isExternalImage } from "@/lib/image-src";
-import { useCart } from "@/contexts/CartContext";
 import AddToCartButton from "@/components/products/AddToCartButton";
 import FavouriteButton from "@/components/products/FavouriteButton";
+import { quantityFocused } from "@/lib/open-product";
 import { releaseQuantityKeyboard } from "@/lib/quantity-keyboard";
 
-interface ProductWithRelations {
+/** The optional fields are missing for a moment when the page opens from a product card */
+export interface ProductDetails {
   id: string;
   name: string;
   slug: string;
-  category: string;
+  category?: string;
   image: string;
   mrp: number;
   sellPrice: number;
-  availability: boolean;
-  generic: { name: string } | null;
-  brand: { name: string } | null;
-  stock: { quantity: number } | null;
+  availability?: boolean;
+  generic?: { name: string } | null;
+  brand?: { name: string } | null;
 }
 
 interface Props {
-  product: ProductWithRelations;
+  product: ProductDetails;
+  /** opened with an "Add to Cart" button: put the cursor in the quantity box */
+  focusOnOpen: boolean;
 }
 
-export default function ProductDetailsClient({ product }: Props) {
-  const { addItem } = useCart();
+export default function ProductDetailsClient({ product, focusOnOpen }: Props) {
   const [isMobile, setIsMobile] = useState(false);
   const [focusQuantity, setFocusQuantity] = useState(false);
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
     checkMobile();
-    // came here from an "Add to Cart" button -> put the cursor in the quantity box
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("add") === "1") {
+    if (focusOnOpen) {
       setFocusQuantity(true);
-      url.searchParams.delete("add");
-      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      quantityFocused();
     } else {
       releaseQuantityKeyboard();
     }
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const discount = product.mrp > product.sellPrice
     ? Math.round(((product.mrp - product.sellPrice) / product.mrp) * 100)
@@ -61,6 +59,7 @@ export default function ProductDetailsClient({ product }: Props) {
               src={product.image} unoptimized={isExternalImage(product.image)}
               alt={product.name}
               fill
+              sizes="(max-width: 768px) 100vw, 640px"
               className="object-contain p-4"
               onError={() => reportBrokenImage(product.id)}
               priority
@@ -87,9 +86,9 @@ export default function ProductDetailsClient({ product }: Props) {
               )}
             </div>
             <div className="space-y-3 mb-6">
-              <p><span className="font-medium text-black">Category:</span> <span className="font-medium text-gray-500">{product.category.replace(/_/g, ' ')}</span></p>
+              <p><span className="font-medium text-black">Category:</span> <span className="font-medium text-gray-500">{product.category?.replace(/_/g, ' ')}</span></p>
               {/* "In stock" is not shown: we supply on order. Only say so when it cannot be ordered now. */}
-              {!product.availability && <p className="font-medium text-red-500">Not available right now</p>}
+              {product.availability === false && <p className="font-medium text-red-500">Not available right now</p>}
             </div>
             <div className={isMobile ? "hidden" : "block"}>
               <AddToCartButton product={product} autoFocusQuantity={focusQuantity && !isMobile} />
