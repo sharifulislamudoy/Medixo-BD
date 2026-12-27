@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSession } from '@/lib/session-client';
 import toast from 'react-hot-toast';
+import DeliveryPicker, { deliveryText, type DeliveryChoice, type DeliveryInfo } from '@/components/DeliveryPicker';
 
 type Preview = {
   subtotal: number;
@@ -98,7 +99,7 @@ function Summary({ subtotal, p }: { subtotal: number; p: Preview | null }) {
               Add {tk(p.nextOffer.addMore)} more to get {p.nextOffer.percent}% off this order.
             </p>
           )}
-          <p className="text-[11px] leading-snug text-gray-400">Free delivery. Your other orders today are added together when we pack them, so the discount can only stay the same or grow.</p>
+          <p className="text-[11px] leading-snug text-gray-400">Free delivery. Your other orders for the same delivery are added together when we pack them, so the discount can only stay the same or grow.</p>
         </>
       )}
     </div>
@@ -122,10 +123,30 @@ export default function CheckoutPage() {
   const [orderDetails, setOrderDetails] = useState<{
     invoiceNo: string;
     deliveryCode: string | null;
+    delivery: string;
   } | null>(null);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [showOffModal, setShowOffModal] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [delivery, setDelivery] = useState<DeliveryInfo | null>(null);
+  const [choice, setChoice] = useState<DeliveryChoice | null>(null);
+
+  // address, days and slots; the first day is chosen, Morning / Evening is left to the shop
+  const loadDelivery = () =>
+    fetch('/api/me/checkout/delivery', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d: DeliveryInfo) => {
+        setDelivery(d);
+        setChoice((c) => {
+          const day = d.days.find((x) => x.day === c?.day);
+          if (!day) return d.days[0] ? { day: d.days[0].day, slot: null } : null;
+          return { day: day.day, slot: c!.slot && day.slots.includes(c!.slot) ? c!.slot : null };
+        });
+      })
+      .catch(() => toast.error('Could not load delivery times. Please refresh the page.'));
+  useEffect(() => {
+    void loadDelivery();
+  }, []);
 
   // what the shop will pay: discounts, personal offers and rounding, from the server (same rules as the invoice)
   const bagKey = items.map((i) => `${i.id}:${i.quantity}`).join(',');
@@ -168,6 +189,12 @@ export default function CheckoutPage() {
   }, [settings]);
 
   const handlePlaceOrder = async () => {
+    if (!choice?.slot) {
+      toast.error('Choose Morning or Evening delivery');
+      document.getElementById('delivery')?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    const chosen = { day: choice.day, slot: choice.slot };
     setIsPlacingOrder(true);
     try {
       const orderItems = items.map(item => ({
@@ -178,12 +205,14 @@ export default function CheckoutPage() {
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: orderItems, totalPrice }),
+        body: JSON.stringify({ items: orderItems, totalPrice, deliveryDay: chosen.day, deliverySlot: chosen.slot }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
+        // the time passed while the page was open: show what is left
+        if (data.code === 'DELIVERY_SLOT') void loadDelivery();
         throw new Error(data.error || 'Failed to place order');
       }
 
@@ -191,6 +220,7 @@ export default function CheckoutPage() {
       setOrderDetails({
         invoiceNo: data.invoiceNo,
         deliveryCode: data.deliveryCode,
+        delivery: deliveryText(chosen),
       });
       setShowSuccessModal(true);
     } catch (error: any) {
@@ -205,7 +235,8 @@ export default function CheckoutPage() {
     router.push('/history');
   };
 
-  if (items.length === 0) {
+  // (an order just placed empties the bag: keep the page, so its confirmation shows)
+  if (items.length === 0 && !showSuccessModal) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
         <h1 className="text-3xl font-bold text-gray-800 mb-4">Your cart is empty</h1>
@@ -234,7 +265,8 @@ export default function CheckoutPage() {
 
       {/* Main content grid */}
       <div className="grid md:grid-cols-3 gap-8">
-        <div className="md:col-span-2">
+        <div className="min-w-0 space-y-6 md:col-span-2">
+          <DeliveryPicker info={delivery} value={choice} onChange={setChoice} />
           <div className="bg-white rounded-xl shadow-md p-6">
             <h2 className="text-xl font-semibold text-gray-800 mb-4">Items in your order</h2>
             <div className="space-y-4">
@@ -341,6 +373,7 @@ export default function CheckoutPage() {
               <div className="space-y-3 text-gray-700">
                 <p><span className="font-semibold">Invoice No:</span> {orderDetails.invoiceNo}</p>
                 <p><span className="font-semibold">Delivery Code:</span> {orderDetails.deliveryCode || '—'}</p>
+                <p><span className="font-semibold">Delivery:</span> {orderDetails.delivery}</p>
               </div>
               <div className="mt-6 flex justify-center">
                 <button
