@@ -228,7 +228,7 @@ export default function NotificationBell() {
                         )}
                         {n.type === "REORDER_REMINDER" && (
                           <Link
-                            href="/reorder"
+                            href="/#PURCHASED"
                             onClick={() => setOpen(false)}
                             className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#156A98] to-[#0F9D8F] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
                           >
