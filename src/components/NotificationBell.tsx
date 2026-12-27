@@ -3,15 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, CheckCircle2, Megaphone, RotateCcw, Star } from "lucide-react";
+import { Bell, BellRing, CheckCircle2, Info, Megaphone, RotateCcw, Star } from "lucide-react";
 import toast from "react-hot-toast";
 import { useSession } from "@/lib/session-client";
 import { useLive } from "@/lib/live";
+import { usePush } from "@/components/PushPrompt";
 import { REVIEWED, openReview, type ReviewedDetail } from "@/lib/review-events";
 
 type Item = {
   id: string;
-  type: "ORDER_DELIVERED" | "REORDER_REMINDER";
+  type: "ORDER_DELIVERED" | "REORDER_REMINDER" | "OFFER" | "NOTICE";
   title: string;
   body: string;
   orderId: string | null;
@@ -19,6 +20,9 @@ type Item = {
   rating: number | null;
   read: boolean;
   createdAt: string;
+  /** OFFER / NOTICE: page to open */
+  link?: string;
+  imageUrl?: string | null;
 };
 
 // Backup for when the live socket cannot connect: check now and then, and when the tab comes back
@@ -33,13 +37,14 @@ function ago(iso: string) {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
-/** Navbar bell: order-delivered messages, live. A new delivery opens the review popup. */
+/** Navbar bell: order-delivered messages, offers and notices, live. A new delivery opens the review popup. */
 export default function NotificationBell() {
   const { data: session } = useSession();
   const isCustomer = session?.user?.role === "SHOP_OWNER";
   const [items, setItems] = useState<Item[]>([]);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
+  const push = usePush();
   const seen = useRef<Set<string> | null>(null); // ids already shown; null until the first load
 
   // Something new arrived (socket or timer): toast + review popup, once per notification
@@ -82,6 +87,7 @@ export default function NotificationBell() {
   // connection, catch up on anything sent meanwhile. Without it the timer above still works.
   useLive(isCustomer ? "/api/realtime" : null, (event, data) => {
     if (event === "connected") return void load();
+    if (event === "message") return void load(); // an offer for this shop only
     if (event !== "notification") return;
     const n = data as Item;
     if (seen.current?.has(n.id)) return;
@@ -90,6 +96,23 @@ export default function NotificationBell() {
     setUnread((u) => u + 1);
     announce(n);
   });
+
+  // Offers and notices go to every shop at once: spread the reloads over a few seconds
+  const reload = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(reload.current), []);
+  useLive(isCustomer ? "/api/notifications/customers-ticket" : null, (event) => {
+    if (event !== "message") return;
+    clearTimeout(reload.current);
+    reload.current = setTimeout(load, Math.random() * 3000);
+  });
+
+  // The phone just showed a notification (public/sw.js): show it here too
+  useEffect(() => {
+    if (!isCustomer || !("serviceWorker" in navigator)) return;
+    const onMessage = (e: MessageEvent) => e.data === "notification" && load();
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [isCustomer, load]);
 
   // The popup was answered: show the stars here
   useEffect(() => {
@@ -151,13 +174,39 @@ export default function NotificationBell() {
                 <p className="font-semibold text-gray-800">Notifications</p>
               </div>
 
+              {push.state === "off" && (
+                <button
+                  type="button"
+                  onClick={push.turnOn}
+                  disabled={push.busy}
+                  className="flex w-full items-center gap-2 border-b border-gray-100 bg-[#0F9D8F]/5 px-4 py-2.5 text-left text-sm font-medium text-[#0b7268] hover:bg-[#0F9D8F]/10 disabled:opacity-50"
+                >
+                  <BellRing className="h-4 w-4 flex-shrink-0" /> Turn on phone notifications
+                </button>
+              )}
+              {(push.state === "blocked" || push.state === "install-first") && (
+                <p className="border-b border-gray-100 bg-gray-50 px-4 py-2 text-xs text-gray-600">
+                  {push.state === "blocked"
+                    ? "Phone notifications are blocked. Allow them for this site in your browser settings."
+                    : "To get notifications on iPhone, add Medixo to your Home Screen and open it from there."}
+                </p>
+              )}
+
               <div className="max-h-[60vh] overflow-y-auto divide-y divide-gray-100">
                 {items.length === 0 ? (
-                  <p className="px-4 py-10 text-center text-sm text-gray-500">No notifications yet. Deliveries and reorder reminders show up here.</p>
+                  <p className="px-4 py-10 text-center text-sm text-gray-500">No notifications yet. Deliveries, offers and notices show up here.</p>
                 ) : (
                   items.map((n) => (
                     <div key={n.id} className={`flex gap-3 px-4 py-3 ${n.read ? "" : "bg-[#0F9D8F]/5"}`}>
-                      {n.type === "REORDER_REMINDER" ? (
+                      {n.type === "OFFER" ? (
+                        <div className="mt-0.5 h-9 w-9 flex-shrink-0 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+                          <Megaphone className="h-5 w-5" />
+                        </div>
+                      ) : n.type === "NOTICE" ? (
+                        <div className="mt-0.5 h-9 w-9 flex-shrink-0 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center">
+                          <Info className="h-5 w-5" />
+                        </div>
+                      ) : n.type === "REORDER_REMINDER" ? (
                         <div className="mt-0.5 h-9 w-9 flex-shrink-0 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
                           <RotateCcw className="h-5 w-5" />
                         </div>
@@ -171,7 +220,12 @@ export default function NotificationBell() {
                           <p className="text-sm font-semibold text-gray-800">{n.title}</p>
                           <span className="text-[11px] text-gray-400 whitespace-nowrap">{ago(n.createdAt)}</span>
                         </div>
-                        <p className="text-sm text-gray-600 break-words">{n.body}</p>
+                        <p className={`text-sm text-gray-600 break-words ${n.link ? "line-clamp-3 whitespace-pre-line" : ""}`}>{n.body}</p>
+                        {n.link && (
+                          <Link href={n.link} onClick={() => setOpen(false)} className="mt-1 inline-block text-xs font-semibold text-[#156A98] hover:underline">
+                            {n.type === "NOTICE" ? "Read notice" : "See offer"}
+                          </Link>
+                        )}
                         {n.type === "REORDER_REMINDER" && (
                           <Link
                             href="/reorder"
