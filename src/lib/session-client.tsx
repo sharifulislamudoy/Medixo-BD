@@ -1,4 +1,5 @@
 "use client";
+import {dropPush} from "./push";
 import {createContext,useContext,useEffect,useState} from "react";
 type Session = {user:{id:string; name:string; email:string; role:string; phone?:string; shopName?:string|null}};
 type State = {data:Session|null; status:"loading"|"authenticated"|"unauthenticated"};
@@ -10,6 +11,7 @@ const SESSION_CHECK_MS=30_000;
 
 async function endSession(reason:"signed-out"|"other-device"){
   // Clears the session cookie, then shows the sign-in page with a notice.
+  await dropPush();
   await fetch("/api/auth/logout",{method:"POST"}).catch(()=>{});
   location.replace("/login?reason="+reason);
 }
@@ -52,6 +54,8 @@ export function SessionProvider({children}:{children:React.ReactNode}){
 export function useSession(){return useContext(Context)}
 export async function signOut(options?:{callbackUrl?:string}){
   const r=await fetch("/api/auth/logout",{method:"POST"});
-  if(r.ok) location.replace(options?.callbackUrl || "/login");
+  if(!r.ok) return;
+  await dropPush();
+  location.replace(options?.callbackUrl || "/login");
 }
 export function Logout(){return <button onClick={()=>signOut()} className="cursor-pointer underline">Sign out</button>}

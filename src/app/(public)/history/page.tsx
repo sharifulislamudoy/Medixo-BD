@@ -43,6 +43,8 @@ interface OrderDetails {
   invoiceNo: string;
   orderDate: string;
   deliveryDate: string;
+  /** empty on orders placed before slots existed */
+  deliverySlot?: 'MORNING' | 'EVENING' | null;
   customerName: string;
   customerShopName?: string;
   customerAddress: string;
@@ -369,7 +371,7 @@ export default function HistoryPage() {
                   <div className="border-b pb-4 mb-4">
                     <p><span className="font-semibold text-black">Invoice:</span> <span className='text-gray-600'>{orderDetails.invoiceNo}</span></p>
                     <p><span className="font-semibold text-black">Order Date:</span> <span className='text-gray-600'>{new Date(orderDetails.orderDate).toLocaleString()}</span></p>
-                    <p><span className="font-semibold text-black">Delivery Date:</span> <span className='text-gray-600'>{new Date(orderDetails.deliveryDate).toLocaleDateString()}</span></p>
+                    <p><span className="font-semibold text-black">Delivery Date:</span> <span className='text-gray-600'>{new Date(orderDetails.deliveryDate).toLocaleDateString()}{orderDetails.deliverySlot ? ` · ${orderDetails.deliverySlot === 'MORNING' ? 'Morning' : 'Evening'}` : ''}</span></p>
                     <p><span className="font-semibold text-black">Status:</span> 
                       <span className={`ml-2 ${
                         orderDetails.status === 'PENDING' ? 'text-yellow-600' :
