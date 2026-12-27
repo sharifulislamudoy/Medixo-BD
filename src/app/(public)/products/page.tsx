@@ -14,6 +14,7 @@ import { LayoutGrid, Table, ShoppingCart, Minus, Plus, Check, X, Building2 } fro
 import { useCart } from "@/contexts/CartContext";
 import { useFavourites } from "@/contexts/FavouritesContext";
 import ImageModal from "@/components/ui/ImageModal";
+import { categoryLabel } from "@/lib/categories";
 import { addToCartHref, openQuantityKeyboard } from "@/lib/quantity-keyboard";
 
 interface Product {
@@ -33,16 +34,31 @@ interface Product {
 
 type ViewMode = "card" | "table";
 
-/** Reads ?company= and ?q= (from the search window) whenever the address changes */
-function UrlFilters({ onChange }: { onChange: (company: string, q: string) => void }) {
+type Filters = { company: string; q: string; category: string; discount: number };
+
+/** Reads the address whenever it changes: ?company= and ?q= (search window), ?category= and ?discount= (home page) */
+function UrlFilters({ onChange }: { onChange: (f: Filters) => void }) {
   const sp = useSearchParams();
   const company = sp.get("company") ?? "";
   const q = sp.get("q") ?? "";
-  useEffect(() => onChange(company, q), [company, q]); // eslint-disable-line react-hooks/exhaustive-deps
+  const category = sp.get("category") ?? "";
+  const discount = Number(sp.get("discount")) || 0;
+  useEffect(() => onChange({ company, q, category, discount }), [company, q, category, discount]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
 const PAGE_SIZE = 48;
+
+function FilterChip({ label, onClear }: { label: string; onClear: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F9D8F]/10 py-1.5 pl-3 pr-1.5 font-medium text-[#0b7268]">
+      {label}
+      <button onClick={onClear} className="rounded-full p-0.5 hover:bg-[#0F9D8F]/20" aria-label={`Remove filter: ${label}`}>
+        <X size={15} />
+      </button>
+    </span>
+  );
+}
 
 export default function ProductsPage() {
   const router = useRouter();
@@ -50,6 +66,8 @@ export default function ProductsPage() {
   const [filtered, setFiltered] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
   const [company, setCompany] = useState("");
+  const [category, setCategory] = useState("");
+  const [minDiscount, setMinDiscount] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [viewMode, setViewMode] = useState<ViewMode>("card");
@@ -90,18 +108,19 @@ export default function ProductsPage() {
       products.filter(
         (p) =>
           (!company || p.brand?.name === company) &&
+          (!category || p.category === category) &&
+          (!minDiscount || calculateDiscount(p.mrp, p.sellPrice) >= minDiscount) &&
           (p.name.toLowerCase().includes(lower) ||
             p.generic?.name.toLowerCase().includes(lower) ||
             p.brand?.name.toLowerCase().includes(lower))
       )
     );
     setVisibleCount(PAGE_SIZE);
-  }, [search, company, products]);
+  }, [search, company, category, minDiscount, products]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const clearCompany = () => {
-    setCompany("");
+  const clearFilter = (key: "company" | "category" | "discount") => {
     const p = new URLSearchParams(window.location.search);
-    p.delete("company");
+    p.delete(key);
     router.replace(`/products${p.toString() ? `?${p}` : ""}`);
   };
 
@@ -184,9 +203,11 @@ export default function ProductsPage() {
     <>
       <Suspense fallback={null}>
         <UrlFilters
-          onChange={(c, q) => {
-            setCompany(c);
-            setSearch(q);
+          onChange={(f) => {
+            setCompany(f.company);
+            setSearch(f.q);
+            setCategory(f.category);
+            setMinDiscount(f.discount);
           }}
         />
       </Suspense>
@@ -230,7 +251,7 @@ export default function ProductsPage() {
           <div className="mb-5 -mt-2 flex flex-wrap items-center gap-2 text-sm">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F9D8F]/10 py-1.5 pl-3 pr-1.5 font-medium text-[#0b7268]">
               <Building2 size={15} /> {company}
-              <button onClick={clearCompany} className="rounded-full p-0.5 hover:bg-[#0F9D8F]/20" aria-label="Show all companies">
+              <button onClick={() => clearFilter("company")} className="rounded-full p-0.5 hover:bg-[#0F9D8F]/20" aria-label="Show all companies">
                 <X size={15} />
               </button>
             </span>
@@ -238,6 +259,14 @@ export default function ProductsPage() {
             <button onClick={() => setSearchOpen(true)} className="text-[#156A98] underline">
               Change company
             </button>
+          </div>
+        )}
+
+        {(category || minDiscount > 0) && (
+          <div className="mb-5 -mt-2 flex flex-wrap items-center gap-2 text-sm">
+            {category && <FilterChip label={categoryLabel(category)} onClear={() => clearFilter("category")} />}
+            {minDiscount > 0 && <FilterChip label={`${minDiscount}% OFF or more`} onClear={() => clearFilter("discount")} />}
+            {!company && !isLoading && <span className="text-gray-500">{filtered.length} product(s)</span>}
           </div>
         )}
 

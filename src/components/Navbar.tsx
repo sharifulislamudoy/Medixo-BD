@@ -144,7 +144,6 @@ export default function Navbar() {
     };
   }, []);
 
-  const userInitial = session?.user?.name ? session.user.name.charAt(0).toUpperCase() : "U";
 
   return (
     <>
@@ -240,7 +239,7 @@ export default function Navbar() {
               )}
               {/* Notifications (order delivered → rate it). Offers & announcements are linked inside. */}
               <NotificationBell />
-              {/* WhatsApp: between the bell and the profile */}
+              {/* Corner: profile icon, with WhatsApp next to it */}
               <WhatsAppButton />
 
               {status === "loading" ? (
@@ -251,10 +250,10 @@ export default function Navbar() {
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                    className="w-10 h-10 rounded-full bg-gradient-to-br from-[#156A98] to-[#0F9D8F] text-white font-bold text-lg flex items-center justify-center shadow-md hover:shadow-lg transition-all duration-300"
+                    className="w-10 h-10 rounded-full bg-gradient-to-br from-[#156A98] to-[#0F9D8F] text-white flex items-center justify-center shadow-md hover:shadow-lg transition-all duration-300"
                     aria-label="User menu"
                   >
-                    {userInitial}
+                    <User className="h-5 w-5" />
                   </motion.button>
 
                   <AnimatePresence>

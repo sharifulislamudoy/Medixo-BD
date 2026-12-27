@@ -21,3 +21,7 @@ export async function view<K extends keyof Views>(key:K,args:Record<string,strin
   return JSON.parse(await response.text(),(key,value)=>
     typeof value==="string" && /^(createdAt|updatedAt|orderDate|deliveryDate|purchaseDate|timestamp)$/.test(key) ? new Date(value) : value);
 }
+/** Any customer GET endpoint as JSON (signed in as the current shop). */
+export async function api<T>(path:string):Promise<T>{
+  return (await read(path)).json() as Promise<T>;
+}

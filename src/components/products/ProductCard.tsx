@@ -10,7 +10,7 @@ import { ShoppingCart } from "lucide-react";
 import ImageModal from "@/components/ui/ImageModal";
 import { addToCartHref, openQuantityKeyboard } from "@/lib/quantity-keyboard";
 
-interface ProductCardProps {
+export interface ProductCardProps {
   product: {
     id: string;
     slug: string;
