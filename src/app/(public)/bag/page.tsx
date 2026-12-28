@@ -87,7 +87,7 @@ export default function BagPage() {
             className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 border-b last:border-b-0 hover:bg-gray-50"
           >
             {/* Image + Details row for mobile */}
-            <div className="flex items-center gap-4 flex-1">
+            <div className="flex min-w-0 flex-1 items-center gap-4">
               <div className="relative w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0">
                 <Image
                   src={item.image} unoptimized={isExternalImage(item.image)}
@@ -118,7 +118,7 @@ export default function BagPage() {
             </div>
 
             {/* Quantity controls + price + remove (row on mobile) */}
-            <div className="flex items-center justify-between sm:justify-end gap-4 mt-2 sm:mt-0">
+            <div className="flex items-center justify-between gap-4 sm:shrink-0 sm:justify-end">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => updateQuantity(item.id, item.quantity - 1)}

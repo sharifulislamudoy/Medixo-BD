@@ -49,7 +49,7 @@ export default function DeliveryPicker({ info, value, onChange }: { info: Delive
 
           <div>
             <p className="mb-2 text-sm font-medium text-gray-700">Delivery date</p>
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="radiogroup" aria-label="Delivery date">
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Delivery date">
               {info.days.map((d) => {
                 const on = d.day === value?.day;
                 return (
@@ -60,7 +60,7 @@ export default function DeliveryPicker({ info, value, onChange }: { info: Delive
                     aria-checked={on}
                     // a slot that the new day does not have is cleared
                     onClick={() => onChange({ day: d.day, slot: value?.slot && d.slots.includes(value.slot) ? value.slot : null })}
-                    className={`min-w-[84px] shrink-0 rounded-lg border px-3 py-2 text-center transition ${on ? 'border-[#0F9D8F] bg-[#0F9D8F]/10 text-[#0B7A6F]' : 'border-gray-200 text-gray-700 hover:border-gray-300'}`}
+                    className={`min-w-[84px] flex-1 sm:flex-none rounded-lg border px-3 py-2 text-center transition ${on ? 'border-[#0F9D8F] bg-[#0F9D8F]/10 text-[#0B7A6F]' : 'border-gray-200 text-gray-700 hover:border-gray-300'}`}
                   >
                     <span className="block text-xs">{dayName(d.day)}</span>
                     <span className="block text-sm font-semibold">{part(d.day, { day: 'numeric', month: 'short' })}</span>

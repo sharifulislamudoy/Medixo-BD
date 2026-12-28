@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -250,9 +251,9 @@ export default function ProductsPage() {
               placeholder="Search & Filter products..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black"
+              className="border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-[#0F9D8F] focus:border-[#0F9D8F] outline-none text-black min-w-0 flex-1"
             />
-            <div className="flex bg-gray-100 rounded-lg p-1">
+            <div className="flex shrink-0 bg-gray-100 rounded-lg p-1">
               <button
                 onClick={() => setViewMode("card")}
                 className={`p-2 rounded-md transition ${viewMode === "card" ? "bg-white shadow text-[#0F9D8F]" : "text-gray-600"}`}
@@ -434,7 +435,7 @@ export default function ProductsPage() {
           <>
             {/* Desktop Table */}
             <div className="hidden md:block bg-white rounded-xl shadow overflow-x-auto">
-              <table className="w-full min-w-[900px]">
+              <ResponsiveTable className="w-full min-w-[900px]">
                 <thead className="bg-gray-50 border-b">
                   <tr>
                     <th className="px-6 py-3 text-left text-sm font-medium text-gray-500">Image</th>
@@ -578,7 +579,7 @@ export default function ProductsPage() {
                     </AnimatePresence>
                   )}
                 </tbody>
-              </table>
+              </ResponsiveTable>
               {products && filtered.length === 0 && (
                 <div className="text-center py-12 text-gray-500">No products found.</div>
               )}
