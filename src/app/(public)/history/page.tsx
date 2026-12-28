@@ -36,7 +36,7 @@ interface OrderItem {
   product: {
     name: string;
     image: string;
-    /** most boxes for one delivery */
+    /** most boxes at a time */
     orderLimit?: number;
   };
 }

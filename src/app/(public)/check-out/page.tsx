@@ -27,7 +27,7 @@ type Preview = {
   round: number;
   total: number;
   nextOffer: { percent: number; addMore: number } | null;
-  /** the order limit of each product, with what the shop already ordered for the chosen delivery */
+  /** the order limit of each product, with what the shop already has on order */
   limits?: LimitRow[];
 };
 const tk = (n: number) => `৳${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -160,7 +160,7 @@ export default function CheckoutPage() {
     fetch('/api/me/checkout/preview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: items.map((i) => ({ id: i.id, quantity: i.quantity })), ...(choice?.slot ? { deliveryDay: choice.day, deliverySlot: choice.slot } : {}) }),
+      body: JSON.stringify({ items: items.map((i) => ({ id: i.id, quantity: i.quantity }))}),
       signal: c.signal,
     })
       .then((r) => (r.ok ? r.json() : null))
@@ -171,9 +171,9 @@ export default function CheckoutPage() {
       })
       .catch(() => {});
     return () => c.abort();
-  }, [bagKey, choice?.day, choice?.slot, limitsTry]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [bagKey, limitsTry]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // products above their limit for the chosen delivery
+  // products above their limit
   const over = items.flatMap((i) => {
     const l = preview?.limits?.find((x) => x.productId === i.id);
     return l && i.quantity > l.allowed ? [{ ...l, quantity: i.quantity }] : [];
@@ -205,7 +205,7 @@ export default function CheckoutPage() {
 
   const handlePlaceOrder = async () => {
     if (over.length) {
-      toast.error('Some products are above their maximum per delivery');
+      toast.error('Some products are above their order limit');
       document.getElementById('over-limit')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -291,12 +291,12 @@ export default function CheckoutPage() {
           <DeliveryPicker info={delivery} value={choice} onChange={setChoice} />
           {over.length > 0 && (
             <div id="over-limit" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-              <p className="font-semibold">Above the maximum for one delivery</p>
+              <p className="font-semibold">Above the order limit</p>
               <ul className="mt-2 space-y-1">
                 {over.map((l) => (
                   <li key={l.productId}>
                     {l.name}: maximum {l.limit}
-                    {l.already > 0 && `, you already ordered ${l.already} for this delivery`}. In your bag: {l.quantity}.
+                    {l.already > 0 && `, you already have ${l.already} on order`}. In your bag: {l.quantity}.
                   </li>
                 ))}
               </ul>

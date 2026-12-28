@@ -11,7 +11,7 @@ interface Product {
   name: string;
   image: string;
   sellPrice: number;
-  /** most boxes for one delivery */
+  /** most boxes at a time */
   orderLimit?: number;
 }
 

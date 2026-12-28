@@ -19,7 +19,7 @@ export interface ProductDetails {
   mrp: number;
   sellPrice: number;
   availability?: boolean;
-  /** most boxes one shop can order for one delivery */
+  /** most boxes one shop can order at a time */
   orderLimit?: number;
   generic?: { name: string } | null;
   brand?: { name: string } | null;

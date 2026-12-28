@@ -11,7 +11,7 @@ export interface CartItem {
   image: string;
   price: number;
   quantity: number;
-  /** most boxes for one delivery (missing in bags saved before limits existed) */
+  /** most boxes at a time (missing in bags saved before limits existed) */
   limit?: number;
 }
 
@@ -115,7 +115,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
       return next;
     });
     toast.success(`${valid.length} item${valid.length > 1 ? "s" : ""} added to bag`);
-    if (reduced) toast(`${reduced} item${reduced > 1 ? "s" : ""} lowered to the maximum per delivery`);
+    if (reduced) toast(`${reduced} item${reduced > 1 ? "s" : ""} lowered to the maximum at a time`);
   };
 
   const removeItem = (id: string) => {
