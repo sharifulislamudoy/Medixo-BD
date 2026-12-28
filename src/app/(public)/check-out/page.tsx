@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import type { LimitRow } from '@/lib/order-limit';
 import { useCart } from '@/contexts/CartContext';
 import Image from 'next/image';
 import { isExternalImage } from "@/lib/image-src";
@@ -26,6 +27,8 @@ type Preview = {
   round: number;
   total: number;
   nextOffer: { percent: number; addMore: number } | null;
+  /** the order limit of each product, with what the shop already ordered for the chosen delivery */
+  limits?: LimitRow[];
 };
 const tk = (n: number) => `৳${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -116,7 +119,7 @@ interface SiteSettings {
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, totalPrice, clearCart } = useCart();
+  const { items, totalPrice, clearCart, updateQuantity, removeItem, setLimits } = useCart();
   const { data: session, status } = useSession();
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -128,6 +131,7 @@ export default function CheckoutPage() {
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [showOffModal, setShowOffModal] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [limitsTry, setLimitsTry] = useState(0);
   const [delivery, setDelivery] = useState<DeliveryInfo | null>(null);
   const [choice, setChoice] = useState<DeliveryChoice | null>(null);
 
@@ -156,14 +160,25 @@ export default function CheckoutPage() {
     fetch('/api/me/checkout/preview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: items.map((i) => ({ id: i.id, quantity: i.quantity })) }),
+      body: JSON.stringify({ items: items.map((i) => ({ id: i.id, quantity: i.quantity })), ...(choice?.slot ? { deliveryDay: choice.day, deliverySlot: choice.slot } : {}) }),
       signal: c.signal,
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setPreview(d))
+      .then((d: Preview | null) => {
+        if (!d) return;
+        setPreview(d);
+        setLimits(d.limits ?? []);
+      })
       .catch(() => {});
     return () => c.abort();
-  }, [bagKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [bagKey, choice?.day, choice?.slot, limitsTry]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // products above their limit for the chosen delivery
+  const over = items.flatMap((i) => {
+    const l = preview?.limits?.find((x) => x.productId === i.id);
+    return l && i.quantity > l.allowed ? [{ ...l, quantity: i.quantity }] : [];
+  });
+  const fixQuantities = () => over.forEach((l) => (l.allowed ? updateQuantity(l.productId, l.allowed) : removeItem(l.productId)));
 
   // Fetch site settings on mount
   useEffect(() => {
@@ -189,6 +204,11 @@ export default function CheckoutPage() {
   }, [settings]);
 
   const handlePlaceOrder = async () => {
+    if (over.length) {
+      toast.error('Some products are above their maximum per delivery');
+      document.getElementById('over-limit')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     if (!choice?.slot) {
       toast.error('Choose Morning or Evening delivery');
       document.getElementById('delivery')?.scrollIntoView({ behavior: 'smooth' });
@@ -213,6 +233,8 @@ export default function CheckoutPage() {
       if (!res.ok) {
         // the time passed while the page was open: show what is left
         if (data.code === 'DELIVERY_SLOT') void loadDelivery();
+        // a limit or another order changed while the page was open: load the limits again
+        if (data.code === 'ORDER_LIMIT') setLimitsTry((n) => n + 1);
         throw new Error(data.error || 'Failed to place order');
       }
 
@@ -267,6 +289,22 @@ export default function CheckoutPage() {
       <div className="grid md:grid-cols-3 gap-8">
         <div className="min-w-0 space-y-6 md:col-span-2">
           <DeliveryPicker info={delivery} value={choice} onChange={setChoice} />
+          {over.length > 0 && (
+            <div id="over-limit" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+              <p className="font-semibold">Above the maximum for one delivery</p>
+              <ul className="mt-2 space-y-1">
+                {over.map((l) => (
+                  <li key={l.productId}>
+                    {l.name}: maximum {l.limit}
+                    {l.already > 0 && `, you already ordered ${l.already} for this delivery`}. In your bag: {l.quantity}.
+                  </li>
+                ))}
+              </ul>
+              <button onClick={fixQuantities} className="mt-3 rounded-lg bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-700">
+                {over.some((l) => !l.allowed) ? 'Lower or remove these items' : 'Lower to the maximum'}
+              </button>
+            </div>
+          )}
           <div className="bg-white rounded-xl shadow-md p-6">
             <h2 className="text-xl font-semibold text-gray-800 mb-4">Items in your order</h2>
             <div className="space-y-4">

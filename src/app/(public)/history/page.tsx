@@ -1,5 +1,6 @@
 'use client';
 
+import { limitNote } from '@/lib/order-limit';
 import { useSession } from '@/lib/session-client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -35,6 +36,8 @@ interface OrderItem {
   product: {
     name: string;
     image: string;
+    /** most boxes for one delivery */
+    orderLimit?: number;
   };
 }
 
@@ -73,10 +76,10 @@ export default function HistoryPage() {
     try {
       const r = await fetch(`/api/me/reorder/orders/${orderId}`, { cache: 'no-store' });
       if (!r.ok) throw new Error();
-      const o: { items: { productId: string; name: string; image: string; price: number; available: boolean; qty: number }[] } = await r.json();
+      const o: { items: { productId: string; name: string; image: string; price: number; orderLimit?: number; available: boolean; qty: number }[] } = await r.json();
       const ok = o.items.filter((i) => i.available);
       if (!ok.length) return toast.error('None of these items can be ordered now');
-      addMany(ok.map((i) => ({ product: { id: i.productId, name: i.name, image: i.image, sellPrice: i.price }, quantity: i.qty })));
+      addMany(ok.map((i) => ({ product: { id: i.productId, name: i.name, image: i.image, sellPrice: i.price, orderLimit: i.orderLimit }, quantity: i.qty })));
       const skipped = o.items.length - ok.length;
       if (skipped) toast(`${skipped} item(s) are not available now and were skipped`);
     } catch {
@@ -96,7 +99,7 @@ export default function HistoryPage() {
   // Edit modal state
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editItems, setEditItems] = useState<
-    { productId: string; name: string; image: string; quantity: number; price: number }[]
+    { productId: string; name: string; image: string; quantity: number; price: number; limit?: number }[]
   >([]);
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -210,6 +213,7 @@ export default function HistoryPage() {
       image: item.product.image,
       quantity: item.quantity,
       price: item.price,
+      limit: item.product.orderLimit,
     }));
     setEditItems(items);
     setEditModalOpen(true);
@@ -526,7 +530,7 @@ export default function HistoryPage() {
                     </div>
                     <div className="flex-1">
                       <p className="font-medium text-gray-800">{item.name}</p>
-                      <p className="text-sm text-gray-500">Price: ৳{item.price}</p>
+                      <p className="text-sm text-gray-500">Price: ৳{item.price}{item.limit ? ` · ${limitNote(item.limit)}` : ""}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -538,6 +542,7 @@ export default function HistoryPage() {
                       <span className="w-12 text-center text-black">{item.quantity}</span>
                       <button
                         onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                        disabled={!!item.limit && item.quantity >= item.limit}
                         className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center hover:bg-gray-300"
                       >
                         +
