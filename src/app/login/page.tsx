@@ -1,5 +1,6 @@
 "use client";
 // Customer sign in: same look as the delivery app (green background, white card in the middle)
+import {InstallCard} from "@/components/InstallApp";
 import {FormEvent,useEffect,useState} from "react";
 import Link from "next/link";
 import PasswordInput from "@/components/PasswordInput";
@@ -45,6 +46,7 @@ export default function Login(){
       {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <button disabled={busy} className="w-full rounded-xl bg-gradient-to-r from-[#156A98] to-[#0F9D8F] p-3.5 font-semibold text-white shadow-md disabled:opacity-60">{busy?"Signing in…":"Sign in"}</button>
       <Link className="mt-5 block text-center text-sm font-medium text-[#156A98]" href="/register/customer">Create a customer account</Link>
+      <InstallCard/>
     </form>
   </main>
 }
