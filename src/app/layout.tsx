@@ -3,7 +3,6 @@ import "./globals.css";
 import SessionProviderWrapper from "@/components/SessionProviderWrapper";
 import { Toaster } from "react-hot-toast";
 import CartProviderWrapper from "@/components/CartProviderWrapper";
-import InitialLoader from "@/components/InitialLoader";
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://medixo-bd.vercel.app'),
@@ -96,10 +95,8 @@ export default function RootLayout({
       <body cz-shortcut-listen="true">
         <SessionProviderWrapper>
           <CartProviderWrapper>
-            <InitialLoader>
-              {children}
-              <Toaster position="top-right" />
-            </InitialLoader>
+            {children}
+            <Toaster position="top-right" />
           </CartProviderWrapper>
         </SessionProviderWrapper>
       </body>

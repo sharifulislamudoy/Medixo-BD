@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Image from "next/image";
 import { isExternalImage } from "@/lib/image-src";
+import { useApi } from "@/lib/use-api";
 import Link from "next/link";
 import { Autoplay, Pagination } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -19,21 +19,10 @@ type Ad = {
 };
 
 export default function HeroSection() {
-  const [ads, setAds] = useState<Ad[] | null>(null);
+  const { data, failed } = useApi<Ad[]>("advertisement/visible");
+  const ads = failed ? [] : data;
 
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/advertisement/visible", { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Advertisements unavailable");
-        const data = await response.json();
-        setAds(Array.isArray(data) ? data : []);
-      })
-      .catch(() => { if (!controller.signal.aborted) setAds([]); });
-    return () => controller.abort();
-  }, []);
-
-  if (ads === null) return <div aria-hidden className="aspect-[2.7/1] w-full animate-pulse bg-slate-100 md:aspect-[3/1]" />;
+  if (!ads) return <div aria-hidden className="aspect-[2.7/1] w-full animate-pulse bg-slate-100 md:aspect-[3/1]" />;
   if (ads.length === 0) return null;
 
   const multiple = ads.length > 1;

@@ -6,23 +6,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Building2, ChevronDown, Search, X } from "lucide-react";
+import type { ProductDetails } from "@/components/products/ProductDetailsClient";
+import { rememberProduct } from "@/lib/open-product";
+import { useApi } from "@/lib/use-api";
 
 type Brand = { id: string; name: string; count: number };
-type P = { id: string; slug: string; name: string; brand?: { name: string } | null; generic?: { name: string } | null };
-
-let brandCache: Promise<Brand[]> | null = null;
-let productCache: Promise<P[]> | null = null;
-const loadBrands = () => (brandCache ??= fetch("/api/public/brands").then((r) => (r.ok ? r.json() : [])).catch(() => ((brandCache = null), [])));
-const loadProducts = () =>
-  (productCache ??= fetch("/api/products")
-    .then((r) => (r.ok ? r.json() : []))
-    .then((d) => (Array.isArray(d) ? d.map((p: P) => ({ id: p.id, slug: p.slug, name: p.name, brand: p.brand, generic: p.generic })) : []))
-    .catch(() => ((productCache = null), [])));
+type P = ProductDetails;
+const NONE: never[] = [];
 
 export default function SearchModal({ open, onClose, initialCompany = "", initialQuery = "" }: { open: boolean; onClose: () => void; initialCompany?: string; initialQuery?: string }) {
   const router = useRouter();
-  const [brands, setBrands] = useState<Brand[]>([]);
-  const [products, setProducts] = useState<P[]>([]);
+  // read when the window opens; the products page shares the same product list
+  const brands = useApi<Brand[]>(open ? "public/brands" : null).data ?? NONE;
+  const products = useApi<P[]>(open ? "products" : null).data ?? NONE;
   const [company, setCompany] = useState(initialCompany);
   const [companyText, setCompanyText] = useState("");
   const [listOpen, setListOpen] = useState(false);
@@ -35,8 +31,6 @@ export default function SearchModal({ open, onClose, initialCompany = "", initia
     setQ(initialQuery);
     setCompanyText("");
     setListOpen(false);
-    loadBrands().then(setBrands);
-    loadProducts().then(setProducts);
     const t = setTimeout(() => nameRef.current?.focus(), 150);
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", esc);
@@ -184,6 +178,7 @@ export default function SearchModal({ open, onClose, initialCompany = "", initia
                       key={p.id}
                       onClick={() => {
                         onClose();
+                        rememberProduct(p);
                         router.push(`/products/${p.slug}`);
                       }}
                       className="flex w-full items-center justify-between gap-3 rounded-lg border border-transparent px-3 py-2.5 text-left hover:border-gray-100 hover:bg-gray-50"
