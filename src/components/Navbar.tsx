@@ -327,7 +327,7 @@ export default function Navbar() {
             {(<>
                 <Link
                   href="/"
-                  className={`flex flex-col items-center p-2 transition-colors ${
+                  className={`flex min-w-0 flex-1 flex-col items-center px-1 py-2 transition-colors ${
                     isActive("/") ? "text-[#0F9D8F]" : "text-gray-600 hover:text-[#0F9D8F]"
                   }`}
                 >
@@ -336,7 +336,7 @@ export default function Navbar() {
                 </Link>
                 <Link
                   href="/products"
-                  className={`flex flex-col items-center p-2 transition-colors ${
+                  className={`flex min-w-0 flex-1 flex-col items-center px-1 py-2 transition-colors ${
                     isActive("/products") ? "text-[#0F9D8F]" : "text-gray-600 hover:text-[#0F9D8F]"
                   }`}
                 >
@@ -352,7 +352,7 @@ export default function Navbar() {
                 </Link>
                 <Link
                   href="/favourite"
-                  className={`flex flex-col items-center p-2 transition-colors ${
+                  className={`flex min-w-0 flex-1 flex-col items-center px-1 py-2 transition-colors ${
                     isActive("/favourite") ? "text-[#0F9D8F]" : "text-gray-600 hover:text-[#0F9D8F]"
                   }`}
                 >
@@ -364,7 +364,7 @@ export default function Navbar() {
                 </Link>
                 <Link
                   href="/history"
-                  className={`flex flex-col items-center p-2 transition-colors ${
+                  className={`flex min-w-0 flex-1 flex-col items-center px-1 py-2 transition-colors ${
                     isActive("/history") ? "text-[#0F9D8F]" : "text-gray-600 hover:text-[#0F9D8F]"
                   }`}
                 >

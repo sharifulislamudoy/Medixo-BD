@@ -1,6 +1,7 @@
 "use client";
 // /orders/<invoice no>: the page the barcode on a printed invoice opens. Shows that order to the shop that
 // placed it (anyone else, or a wrong number, sees "not found").
+import ResponsiveTable from "@/components/ui/ResponsiveTable";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { FileText, History, MapPin, Phone, Store, Truck } from "lucide-react";
@@ -114,7 +115,7 @@ export default function OrderByInvoice({ params }: { params: Promise<{ invoiceNo
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-        <table className="w-full min-w-[560px] text-sm">
+        <ResponsiveTable className="w-full min-w-[560px] text-sm">
           <thead className="bg-gray-50 text-xs uppercase text-gray-500">
             <tr>
               <th className="px-3 py-2 text-left">Product</th>
@@ -148,7 +149,7 @@ export default function OrderByInvoice({ params }: { params: Promise<{ invoiceNo
               <td className="px-3 py-2 text-right">{tk(t.subTotal)}</td>
             </tr>
           </tbody>
-        </table>
+        </ResponsiveTable>
       </div>
 
       {inv.previousDue > 0 && (
