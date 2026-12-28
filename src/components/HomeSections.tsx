@@ -1,8 +1,10 @@
 // components/HomeSections.tsx
 "use client";
 
-import { useEffect, useState } from "react";
 import ProductSliderWrapper from "@/components/products/ProductSliderWrapper";
+import SliderSkeleton from "@/components/products/SliderSkeleton";
+import WhenNear from "@/components/products/WhenNear";
+import { useApi } from "@/lib/use-api";
 
 interface SectionProduct {
   id: string;
@@ -24,20 +26,9 @@ interface HomeSection {
 }
 
 export default function HomeSections() {
-  const [sections, setSections] = useState<HomeSection[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: sections, failed } = useApi<HomeSection[]>("home-sections");
 
-  useEffect(() => {
-    fetch("/api/home-sections")
-      .then(res => res.json())
-      .then(data => {
-        setSections(data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, []);
-
-  if (loading) {
+  if (!sections && !failed) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-4 space-y-6">
         {[1, 2].map(i => (
@@ -58,7 +49,7 @@ export default function HomeSections() {
     );
   }
 
-  if (sections.length === 0) return null;
+  if (!sections?.length) return null;
 
   return (
     <div className="space-y-4 md:space-y-8">
@@ -68,7 +59,9 @@ export default function HomeSections() {
           {section.description && (
             <p className="text-sm md:text-base text-gray-600 -mt-1 mb-3">{section.description}</p>
           )}
-          <ProductSliderWrapper products={section.products} />
+          <WhenNear placeholder={<SliderSkeleton />}>
+            <ProductSliderWrapper products={section.products} />
+          </WhenNear>
         </section>
       ))}
     </div>

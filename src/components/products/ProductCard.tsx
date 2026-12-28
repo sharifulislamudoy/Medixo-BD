@@ -8,7 +8,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShoppingCart } from "lucide-react";
 import ImageModal from "@/components/ui/ImageModal";
-import { addToCartHref, openQuantityKeyboard } from "@/lib/quantity-keyboard";
+import { rememberProduct } from "@/lib/open-product";
+import { openQuantityKeyboard } from "@/lib/quantity-keyboard";
 
 export interface ProductCardProps {
   product: {
@@ -40,13 +41,14 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const handleAddToCart = () => {
     openQuantityKeyboard(); // must run inside the tap so the phone opens the number keypad
-    router.push(addToCartHref(product.slug));
+    rememberProduct(product, true);
+    router.push(`/products/${product.slug}`);
   };
 
   return (
     <>
       <div className="group bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition flex flex-col h-full">
-        <Link href={`/products/${product.slug}`} className="block flex-1">
+        <Link href={`/products/${product.slug}`} className="block flex-1" onClick={() => rememberProduct(product)}>
           <div className="relative aspect-square w-full bg-white">
             <Image
               src={product.image} unoptimized={isExternalImage(product.image)}

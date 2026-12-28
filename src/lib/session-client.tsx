@@ -1,5 +1,6 @@
 "use client";
 import {dropPush} from "./push";
+import {endSession} from "./session-end";
 import {createContext,useContext,useEffect,useState} from "react";
 type Session = {user:{id:string; name:string; email:string; role:string; phone?:string; shopName?:string|null}};
 type State = {data:Session|null; status:"loading"|"authenticated"|"unauthenticated"};
@@ -9,18 +10,16 @@ const Context=createContext<State>({data:null,status:"loading"});
 // all sessions are deleted on the server, and the next check signs this browser out.
 const SESSION_CHECK_MS=30_000;
 
-async function endSession(reason:"signed-out"|"other-device"){
-  // Clears the session cookie, then shows the sign-in page with a notice.
-  await dropPush();
-  await fetch("/api/auth/logout",{method:"POST"}).catch(()=>{});
-  location.replace("/login?reason="+reason);
-}
-
 export function SessionProvider({children}:{children:React.ReactNode}){
   const [state,setState]=useState<State>({data:null,status:"loading"});
   useEffect(()=>{
     let active=true;
-    fetch("/api/auth/me",{cache:"no-store"}).then(async r=>r.ok?await r.json():null).then(data=>{
+    // Pages open without waiting for this check (src/proxy.ts only looks for the cookie); an old cookie ends here.
+    fetch("/api/auth/me",{cache:"no-store"}).then(async r=>{
+      if(r.ok) return r.json();
+      if(r.status===401) void endSession((await r.json().catch(()=>null))?.message);
+      return null;
+    }).then(data=>{
       if(active)setState({data,status:data?"authenticated":"unauthenticated"});
     }).catch(()=>{if(active)setState({data:null,status:"unauthenticated"})});
     return ()=>{active=false};
@@ -38,7 +37,7 @@ export function SessionProvider({children}:{children:React.ReactNode}){
           ended=true;
           // One device per account: the server says when this one was replaced by a sign-in elsewhere.
           const body=await r.json().catch(()=>null);
-          endSession(body?.message==="SIGNED_IN_ELSEWHERE"?"other-device":"signed-out");
+          void endSession(body?.message);
         }
       }catch{/* offline: try again on the next tick */}
     };

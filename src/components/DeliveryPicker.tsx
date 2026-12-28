@@ -7,6 +7,8 @@ export type Slot = 'MORNING' | 'EVENING';
 export type DeliveryInfo = {
   address: { name: string; shopName: string | null; phone: string; address: string };
   days: { day: string; slots: Slot[] }[];
+  /** until when to order for a day's delivery: minutes after midnight of that day, set by the admin */
+  cutoffs?: Record<Slot, number>;
 };
 export type DeliveryChoice = { day: string; slot: Slot | null };
 
@@ -19,6 +21,9 @@ const SLOTS = [
 const part = (day: string, o: Intl.DateTimeFormatOptions) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
 const dhakaDay = (addDays: number) => new Date(Date.now() + (6 + addDays * 24) * 3600 * 1000).toISOString().slice(0, 10);
 const dayName = (day: string) => (day === dhakaDay(0) ? 'Today' : day === dhakaDay(1) ? 'Tomorrow' : part(day, { weekday: 'short' }));
+
+// 390 → "6:30 AM"
+const clock = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')} ${m < 720 ? 'AM' : 'PM'}`;
 
 /** "Tomorrow, 28 Dec · Morning" */
 export const deliveryText = (c: { day: string; slot: Slot }) =>
@@ -81,7 +86,13 @@ export default function DeliveryPicker({ info, value, onChange }: { info: Delive
                     onClick={() => value && onChange({ ...value, slot: id })}
                     className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-3 font-medium transition disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400 ${on ? 'border-[#0F9D8F] bg-[#0F9D8F]/10 text-[#0B7A6F]' : 'border-gray-200 text-gray-700 hover:border-gray-300'}`}
                   >
-                    <Icon size={18} /> {label}
+                    <Icon size={18} />
+                    <span className="text-left">
+                      {label}
+                      {info.cutoffs && value?.day === dhakaDay(0) && (
+                        <span className="block text-xs font-normal">{can ? `Order before ${clock(info.cutoffs[id])}` : `Closed at ${clock(info.cutoffs[id])}`}</span>
+                      )}
+                    </span>
                   </button>
                 );
               })}

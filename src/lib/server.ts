@@ -1,7 +1,7 @@
 import "server-only";
 import {cookies} from "next/headers";
 import {redirect} from "next/navigation";
-import {backend,cookieName,role} from "./config";
+import {backend,cookieName} from "./config";
 import type {Views} from "./views";
 async function read(path:string){
   const token=(await cookies()).get(cookieName)?.value;
@@ -11,17 +11,8 @@ async function read(path:string){
   if(!response.ok) throw new Error("Medixo API request failed ("+response.status+")");
   return response;
 }
-export async function getServerSession(){
-  const session=await (await read("auth/me")).json();
-  if(session.user.role!==role) redirect("/login");
-  return session;
-}
 export async function view<K extends keyof Views>(key:K,args:Record<string,string>={}):Promise<Views[K]>{
   const response=await read("views/"+key+"?"+new URLSearchParams(args));
   return JSON.parse(await response.text(),(key,value)=>
     typeof value==="string" && /^(createdAt|updatedAt|orderDate|deliveryDate|purchaseDate|timestamp)$/.test(key) ? new Date(value) : value);
-}
-/** Any customer GET endpoint as JSON (signed in as the current shop). */
-export async function api<T>(path:string):Promise<T>{
-  return (await read(path)).json() as Promise<T>;
 }
