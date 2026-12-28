@@ -9,11 +9,12 @@ import { isExternalImage } from "@/lib/image-src";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Minus, Plus, Trash2 } from "lucide-react";
+import { limitNote, loadLimits } from "@/lib/order-limit";
 import { useCart } from "@/contexts/CartContext";
 
 export default function BagPage() {
   const router = useRouter();
-  const { items, updateQuantity, removeItem, totalPrice, totalItems } = useCart();
+  const { items, updateQuantity, removeItem, setLimits, totalPrice, totalItems } = useCart();
   // personal product offers: productId → extra %
   const [extra, setExtra] = useState<Record<string, number>>({});
   useEffect(() => {
@@ -23,6 +24,15 @@ export default function BagPage() {
       setExtra(m);
     });
   }, []);
+
+  // the limits as they are now: the admin may have changed them since the item was added
+  const bagIds = items.map((i) => i.id).join(",");
+  useEffect(() => {
+    if (!items.length) return;
+    const c = new AbortController();
+    void loadLimits(items, c.signal).then(setLimits);
+    return () => c.abort();
+  }, [bagIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handlePlaceOrder = () => {
     router.push("/check-out");
@@ -94,6 +104,16 @@ export default function BagPage() {
                   ৳{item.price} each
                   {extra[item.id] ? <span className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-700">+{extra[item.id]}% off for you</span> : null}
                 </p>
+                {item.limit && item.quantity > item.limit ? (
+                  <p className="mt-1 text-sm text-red-600">
+                    {limitNote(item.limit)}.{" "}
+                    <button onClick={() => updateQuantity(item.id, item.limit!)} className="font-semibold underline">
+                      Change to {item.limit}
+                    </button>
+                  </p>
+                ) : item.limit ? (
+                  <p className="text-xs text-gray-500">{limitNote(item.limit)}</p>
+                ) : null}
               </div>
             </div>
 
@@ -110,7 +130,8 @@ export default function BagPage() {
                 <span className="w-8 text-center text-black font-medium">{item.quantity}</span>
                 <button
                   onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                  className="p-1 rounded border border-gray-300 text-gray-600 hover:text-[#0F9D8F]"
+                  disabled={!!item.limit && item.quantity >= item.limit}
+                  className="p-1 rounded border border-gray-300 text-gray-600 hover:text-[#0F9D8F] disabled:opacity-50"
                 >
                   <Plus size={18} />
                 </button>

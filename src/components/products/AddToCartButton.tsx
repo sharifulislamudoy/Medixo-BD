@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus, ShoppingCart } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
+import { limitNote } from "@/lib/order-limit";
 import { releaseQuantityKeyboard } from "@/lib/quantity-keyboard";
 
 interface Product {
@@ -10,6 +11,8 @@ interface Product {
   name: string;
   image: string;
   sellPrice: number;
+  /** most boxes at a time */
+  orderLimit?: number;
 }
 
 interface AddToCartButtonProps {
@@ -25,7 +28,8 @@ export default function AddToCartButton({ product, sticky = false, autoFocusQuan
   const inputRef = useRef<HTMLInputElement>(null);
   const { addItem } = useCart();
 
-  const quantity = Math.max(1, Math.floor(Number(qtyText)) || 1);
+  const limit = product.orderLimit ?? Infinity;
+  const quantity = Math.min(limit, Math.max(1, Math.floor(Number(qtyText)) || 1));
 
   useEffect(() => {
     if (!autoFocusQuantity) return;
@@ -38,10 +42,11 @@ export default function AddToCartButton({ product, sticky = false, autoFocusQuan
 
   const handleChange = (value: string) => {
     const digits = value.replace(/\D/g, "").slice(0, 5);
-    setQtyText(digits);
+    // more than the limit becomes the limit (the note next to the box says why)
+    setQtyText(Number(digits) > limit ? String(limit) : digits);
   };
 
-  const increment = () => setQtyText(String(quantity + 1));
+  const increment = () => setQtyText(String(Math.min(quantity + 1, limit)));
   const decrement = () => setQtyText(String(Math.max(quantity - 1, 1)));
 
   const handleAdd = () => {
@@ -77,15 +82,20 @@ export default function AddToCartButton({ product, sticky = false, autoFocusQuan
       <button
         type="button"
         onClick={increment}
-        className="px-2 py-2 text-gray-600 hover:text-[#0F9D8F]"
+        disabled={quantity >= limit}
+        className="px-2 py-2 text-gray-600 hover:text-[#0F9D8F] disabled:opacity-50"
       >
         <Plus size={20} />
       </button>
     </div>
   );
 
+  const note = product.orderLimit ? <p className="mb-2 text-sm text-gray-500">{limitNote(product.orderLimit)}</p> : null;
+
   if (sticky) {
     return (
+      <>
+      {note}
       <div className="flex items-center gap-3 w-full">
         <div className="flex items-center border border-gray-300 rounded-lg bg-white">
           {quantityInput}
@@ -98,10 +108,13 @@ export default function AddToCartButton({ product, sticky = false, autoFocusQuan
           Add to Cart
         </button>
       </div>
+      </>
     );
   }
 
   return (
+    <>
+    {note}
     <div className="flex items-center gap-4">
       <div className="flex items-center border border-gray-300 rounded-lg">
         {quantityInput}
@@ -114,5 +127,6 @@ export default function AddToCartButton({ product, sticky = false, autoFocusQuan
         Add to Cart
       </button>
     </div>
+    </>
   );
 }
