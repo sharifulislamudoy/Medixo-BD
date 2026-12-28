@@ -11,6 +11,7 @@ import { useFavourites } from "@/contexts/FavouritesContext";
 import SearchModal from "@/components/SearchModal";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import NotificationBell from "@/components/NotificationBell";
+import { useInstall } from "@/components/InstallApp";
 
 import {
   Home,
@@ -25,7 +26,6 @@ import {
   Search,
   Megaphone,
   Download,
-  XCircle,
   Target,
   CircleDollarSign,
   Trophy,
@@ -46,12 +46,7 @@ export default function Navbar() {
   const bagCount = cartItems.length;
   const favCount = favourites.length;
 
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [isInstallable, setIsInstallable] = useState(false);
-  const [isAppInstalled, setIsAppInstalled] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
-  const [showIOSModal, setShowIOSModal] = useState(false);
-
+  const { canInstall, install } = useInstall();
 
   const { data: session, status } = useSession();
   // Profile menu: only what is NOT already on screen.
@@ -73,55 +68,6 @@ export default function Navbar() {
   const isActive = (path: string) => {
     if (path === "/") return pathname === "/";
     return pathname.startsWith(path);
-  };
-
-  // PWA detection (unchanged)
-  useEffect(() => {
-    const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
-    setIsIOS(isIOSDevice);
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
-    if (isStandalone) {
-      setIsAppInstalled(true);
-      setIsInstallable(false);
-    }
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-      if (!isAppInstalled) setIsInstallable(true);
-    };
-    const handleAppInstalled = () => {
-      setIsAppInstalled(true);
-      setIsInstallable(false);
-      setDeferredPrompt(null);
-    };
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
-    const mediaQuery = window.matchMedia('(display-mode: standalone)');
-    const handleDisplayModeChange = (e: MediaQueryListEvent) => {
-      if (e.matches) {
-        setIsAppInstalled(true);
-        setIsInstallable(false);
-      }
-    };
-    mediaQuery.addEventListener('change', handleDisplayModeChange);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
-      mediaQuery.removeEventListener('change', handleDisplayModeChange);
-    };
-  }, [isAppInstalled]);
-
-  const handleInstall = async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        setIsInstallable(false);
-        setDeferredPrompt(null);
-      }
-    } else if (isIOS) {
-      setShowIOSModal(true);
-    }
   };
 
   useEffect(() => {
@@ -304,12 +250,12 @@ export default function Navbar() {
                           })
                         )}
 
-                        {/* Install App button inside dropdown (only shown when installable and not installed) */}
-                        {isInstallable && !isAppInstalled && (
+                        {/* Install App button inside dropdown (only while the app is not installed) */}
+                        {canInstall && (
                           <button
                             onClick={() => {
                               setIsDropdownOpen(false);
-                              handleInstall();
+                              install();
                             }}
                             className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-[#156A98] hover:bg-[#156A98]/10 transition-colors duration-200"
                           >
@@ -368,46 +314,6 @@ export default function Navbar() {
       </motion.nav>
 
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
-
-      {/* iOS Installation Modal */}
-      <AnimatePresence>
-        {showIOSModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => setShowIOSModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xl font-bold text-gray-800">Install Medixo</h3>
-                <button onClick={() => setShowIOSModal(false)} className="text-gray-400 hover:text-gray-600">
-                  <XCircle className="h-6 w-6" />
-                </button>
-              </div>
-              <p className="text-gray-600 mb-4">To install this app on your iPhone/iPad, follow these steps:</p>
-              <ol className="list-decimal list-inside space-y-2 text-gray-700 mb-6">
-                <li>Tap the <span className="inline-flex items-center bg-gray-100 px-2 py-1 rounded">Share</span> icon</li>
-                <li>Scroll down and tap <span className="font-semibold">Add to Home Screen</span></li>
-                <li>Tap <span className="font-semibold">Add</span> in the top right corner</li>
-              </ol>
-              <button
-                onClick={() => setShowIOSModal(false)}
-                className="w-full bg-gradient-to-r from-[#156A98] to-[#0F9D8F] text-white py-2 rounded-lg font-medium hover:shadow-lg transition-all"
-              >
-                Got it
-              </button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* Bottom Navigation (Mobile) */}
       {session && isMobile && (

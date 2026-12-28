@@ -3,6 +3,7 @@ import "./globals.css";
 import SessionProviderWrapper from "@/components/SessionProviderWrapper";
 import { Toaster } from "react-hot-toast";
 import CartProviderWrapper from "@/components/CartProviderWrapper";
+import { InstallProvider } from "@/components/InstallApp";
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://medixo-bd.vercel.app'),
@@ -71,6 +72,7 @@ export const metadata: Metadata = {
     },
   },
   manifest: '/manifest.json',
+  icons: { apple: '/icons/icon-192.png' },
   alternates: {
     canonical: '/',
   },
@@ -85,7 +87,6 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <link rel="manifest" href="/manifest.json" />
         <meta name="google-site-verification" content="N5bNK87ZMOqCOOPSk-nQWJROmWNnI9_EsShABtA8W6U" />
         {/* Additional meta tags for better SEO */}
         <meta name="application-name" content="Medixo BD" />
@@ -95,7 +96,7 @@ export default function RootLayout({
       <body cz-shortcut-listen="true">
         <SessionProviderWrapper>
           <CartProviderWrapper>
-            {children}
+            <InstallProvider>{children}</InstallProvider>
             <Toaster position="top-right" />
           </CartProviderWrapper>
         </SessionProviderWrapper>

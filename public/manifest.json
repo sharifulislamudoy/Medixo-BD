@@ -23,5 +23,12 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://medixo-bd.vercel.app/manifest.json",
+      "id": "https://medixo-bd.vercel.app/"
+    }
   ]
 }

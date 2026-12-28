@@ -46,3 +46,8 @@ self.addEventListener("notificationclick", (event) => {
     }),
   );
 });
+
+// Chrome offers to install the site only when this listener exists. Nothing is cached.
+self.addEventListener("fetch", () => {
+  // the browser fetches from the network as usual
+});
