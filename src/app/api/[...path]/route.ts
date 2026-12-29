@@ -25,7 +25,15 @@ async function forward(req:NextRequest,{params}:Context){
     try {body=JSON.stringify({...JSON.parse(body || "{}"),role,deviceId})}
     catch{return Response.json({error:"Invalid login form"},{status:400})}
   }
-  const res=await fetch(backend+"/api/"+parts.map(encodeURIComponent).join("/")+req.nextUrl.search,{method:req.method,body,headers,cache:"no-store",redirect:"error"});
+  let res:Response;
+  try{
+    res=await fetch(backend+"/api/"+parts.map(encodeURIComponent).join("/")+req.nextUrl.search,{method:req.method,body,headers,cache:"no-store",redirect:"error"});
+  }catch(e){
+    // The API was not reached. The reason (e.g. ECONNREFUSED, ENOTFOUND) tells a wrong BACKEND_URL from an API that is down.
+    const cause=(e as {cause?:{code?:string;message?:string}}).cause;
+    console.error("API not reached",backend,e);
+    return Response.json({message:"Medixo service is unavailable. Please try again.",reason:cause?.code||cause?.message||"unknown"},{status:503});
+  }
   if(login && res.ok){
     const out=NextResponse.json({ok:true});
     out.cookies.set(deviceCookie,deviceId,{httpOnly:true,sameSite:"lax",path:"/",secure:req.nextUrl.protocol==="https:",maxAge:31536000});
