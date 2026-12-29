@@ -88,6 +88,7 @@ export default function RootLayout({
     <html lang="en">
       <head>
         <meta name="google-site-verification" content="N5bNK87ZMOqCOOPSk-nQWJROmWNnI9_EsShABtA8W6U" />
+        <meta name="google-site-verification" content="mnxa3sKPJ91f6rAGqbXyyIZYDSJBR1H8s_06QAASItM" />
         {/* Additional meta tags for better SEO */}
         <meta name="application-name" content="Medixo BD" />
         <meta name="apple-mobile-web-app-title" content="Medixo" />
