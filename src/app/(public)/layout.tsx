@@ -1,3 +1,4 @@
+import AppProviders from "@/components/AppProviders";
 import MarqueeSection from "@/components/MarqueeSection";
 import Navbar from "@/components/Navbar";
 import NoticeBar from "@/components/NoticeBar";
@@ -10,13 +11,13 @@ export default function PublicLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
+    <AppProviders>
       <ReviewModal />
       <MarqueeSection />
       <Navbar />
       <NoticeBar />
       <PushPrompt />
       {children}
-    </>
+    </AppProviders>
   );
 }

@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import SessionProviderWrapper from "@/components/SessionProviderWrapper";
+import { SITE_URL } from "@/lib/site";
 import { Toaster } from "react-hot-toast";
-import CartProviderWrapper from "@/components/CartProviderWrapper";
-import { InstallProvider } from "@/components/InstallApp";
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://medixo-bd.vercel.app'),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'Medixo',
-    template: 'Medixo'
+    template: '%s | Medixo'
   },
   description: 'Medixo BD is the leading B2B wholesale medicine shop in Bangladesh. Shop owners can buy online medicine at the best prices with fast delivery and secure payment. Join the most reliable medicine marketplace today.',
   keywords: [
@@ -41,13 +39,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Medixo',
     description: 'Bangladesh’s most trusted B2B medicine shop. Buy online medicine at wholesale prices with easy delivery.',
-    url: 'https://medixo-bd.vercel.app',
+    url: SITE_URL,
     siteName: 'Medixo',
     images: [
       {
-        url: 'https://medixo-bd.vercel.app/og-image.jpg',
-        width: 1200,
-        height: 630,
+        url: '/og-image.jpg',
+        width: 1024,
+        height: 1024,
         alt: 'Medixo BD - B2B Wholesale Medicine Shop',
       },
     ],
@@ -58,7 +56,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Medixo',
     description: 'Shop owners can buy medicines at wholesale prices on Medixo BD, the leading B2B medicine marketplace.',
-    images: ['https://medixo-bd.vercel.app/og-image.jpg'],
+    images: ['/og-image.jpg'],
   },
   robots: {
     index: true,
@@ -73,9 +71,6 @@ export const metadata: Metadata = {
   },
   manifest: '/manifest.json',
   icons: { apple: '/icons/icon-192.png' },
-  alternates: {
-    canonical: '/',
-  },
   category: 'Business',
 };
 
@@ -95,12 +90,8 @@ export default function RootLayout({
         <meta name="theme-color" content="#0f766e" />
       </head>
       <body cz-shortcut-listen="true">
-        <SessionProviderWrapper>
-          <CartProviderWrapper>
-            <InstallProvider>{children}</InstallProvider>
-            <Toaster position="top-right" />
-          </CartProviderWrapper>
-        </SessionProviderWrapper>
+        {children}
+        <Toaster position="top-right" />
       </body>
     </html>
   );

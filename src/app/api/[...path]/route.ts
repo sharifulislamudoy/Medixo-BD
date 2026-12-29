@@ -1,6 +1,5 @@
 import {NextRequest, NextResponse} from "next/server";
-import {backend,cookieName,role} from "@/lib/config";
-const deviceCookie="medixo_device";
+import {backend,cookieName,deviceCookie,role} from "@/lib/config";
 type Context={params:Promise<{path:string[]}>};
 async function forward(req:NextRequest,{params}:Context){
   const parts=(await params).path;
